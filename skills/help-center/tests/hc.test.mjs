@@ -33,10 +33,10 @@ function repo({ subdominio = "easymailing-app", conIds = true, zdInicial = {}, c
   const escrituras = () => zdState().calls.filter((c) => c.metodo !== "GET");
   return { d, art, run, zdState, escrituras };
 }
-const fmBase = { titulo: "Crear un segmento", seccion: "contactos/segmentos", pantallas: ["/crm/segments"], estado: "borrador" };
+const fmBase = { title: "Crear un segmento", seccion: "contactos/segmentos", pantallas: ["/crm/segments"], estado: "borrador" };
 
 test("1 dry-run no escribe y muestra el plan", () => {
-  const r = repo(); r.art("es", "crear-segmento", fmBase, "# Hola"); r.art("es", "editar-segmento", { ...fmBase, titulo: "Editar" }, "Texto");
+  const r = repo(); r.art("es", "crear-segmento", fmBase, "# Hola"); r.art("es", "editar-segmento", { ...fmBase, title: "Editar" }, "Texto");
   const out = r.run("sync", "--dry-run");
   assert.equal(out.status, 0, out.stderr);
   assert.match(out.stdout, /crear.*2|2.*crear/i);
@@ -99,7 +99,7 @@ test("8 afectados lista artículos por pantalla", () => {
 
 test("9 traducciones detecta EN desfasada", () => {
   const r = repo(); r.art("es", "crear-segmento", fmBase, "# Hola v2");
-  r.art("en", "crear-segmento", { titulo: "Create a segment", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: "hashviejo" }, "# Hello");
+  r.art("en", "crear-segmento", { title: "Create a segment", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: "hashviejo" }, "# Hello");
   const out = r.run("traducciones"); assert.equal(out.status, 0);
   assert.match(out.stdout, /crear-segmento/);
 });
@@ -115,7 +115,7 @@ test("11 locales_zendesk: la carpeta en se publica como en-us", () => {
   const cfg = JSON.parse(readFileSync(join(r.d, "zendesk.json"), "utf8")); cfg.locales_zendesk = { en: "en-us" };
   writeFileSync(join(r.d, "zendesk.json"), JSON.stringify(cfg));
   r.art("es", "crear-segmento", fmBase, "# Hola");
-  r.art("en", "crear-segmento", { titulo: "Create a segment", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: "x" }, "# Hello");
+  r.art("en", "crear-segmento", { title: "Create a segment", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: "x" }, "# Hello");
   const out = r.run("sync"); assert.equal(out.status, 0, out.stderr);
   const tr = r.escrituras().find((c) => /translations\.json$/.test(c.ruta) && c.metodo === "POST");
   assert.equal(tr.data.translation.locale, "en-us");
@@ -133,7 +133,7 @@ test("12 si cambia el contenido de una imagen se vuelve a subir", () => {
 test("13 tras sync (que añade zendesk_id) la traducción no aparece desfasada", () => {
   const r = repo(); const es = r.art("es", "crear-segmento", fmBase, "# Hola");
   const h = r.run("hash", es).stdout.trim();
-  r.art("en", "crear-segmento", { titulo: "Create", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: h }, "# Hi");
+  r.art("en", "crear-segmento", { title: "Create", seccion: "contactos/segmentos", estado: "borrador", traduccion_de: h }, "# Hi");
   r.run("sync");
   const out = r.run("traducciones"); assert.equal(out.status, 0);
   assert.doesNotMatch(out.stdout, /desfasada/);
@@ -203,4 +203,11 @@ test("17 estructura se niega si una sección sobrante tiene artículos", () => {
   assert.notEqual(out.status, 0);
   assert.match(out.stderr, /tiene 1 artículo/);
   assert.equal(r.escrituras().length, 0);
+});
+
+test("18 check y afectados con .mdx, title, rutas entre comillas y estado esperando-app", () => {
+  const r = repo(); const p = join(r.d, "articulos", "es", "contactos", "segmentos"); mkdirSync(p, { recursive: true });
+  writeFileSync(join(p, "crear-segmentos.mdx"), '---\ntitle: Crea segmentos\nseccion: contactos/segmentos\npantallas: ["/contacts", "/contacts/views/[viewId]"]\nestado: esperando-app\n---\n');
+  const ok = r.run("check"); assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const af = r.run("afectados", "/contacts/views/[viewId]"); assert.match(af.stdout, /contactos\/segmentos\/crear-segmentos\.mdx/);
 });

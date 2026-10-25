@@ -30,8 +30,10 @@ function parse(file) {
   for (const l of m[1].split("\n")) {
     const k = l.match(/^([\w-]+):\s*(.*)$/); if (!k) continue;
     let v = k[2].trim();
-    if (v.startsWith("[") && v.endsWith("]")) v = v.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean);
+    const sinComillas = (x) => x.trim().replace(/^(["'])(.*)\1$/, "$2");
+    if (v.startsWith("[") && v.endsWith("]")) v = v.slice(1, -1).split(",").map(sinComillas).filter(Boolean);
     else if (v === "") v = null;
+    else v = sinComillas(v);
     fm[k[1]] = v;
   }
   return { fm, body: m[2], raw: t };
@@ -47,7 +49,7 @@ function setFm(file, clave, valor) {
 // ---------- ficheros ----------
 function articulos(locale) {
   const base = join(REPO, "articulos", locale); const out = [];
-  const walk = (d) => { if (!existsSync(d)) return; for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith(".md")) out.push(p); } };
+  const walk = (d) => { if (!existsSync(d)) return; for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.mdx?$/.test(f)) out.push(p); } };
   walk(base); return out.sort();
 }
 const relDe = (file, locale) => relative(join(REPO, "articulos", locale), file).split(sep).join("/");
@@ -105,7 +107,7 @@ async function sync() {
     const secId = cfg.ids.secciones[fm.seccion];
     if (!secId) fallo(`${rel}: la sección '${fm.seccion}' no tiene id (ejecuta 'hc estructura')`);
     const imgs = imagenesDe(file, body);
-    const firma = (b, f) => sha(JSON.stringify([f.titulo, f.estado, b, imgs.map((i) => existsSync(i.path) ? sha(readFileSync(i.path)) : "x")]));
+    const firma = (b, f) => sha(JSON.stringify([f.title, f.estado, b, imgs.map((i) => existsSync(i.path) ? sha(readFileSync(i.path)) : "x")]));
     const loc = { [origen]: { file, fm, body, hash: firma(body, fm) } };
     for (const l of cfg.locales.filter((x) => x !== origen)) {
       const p = parDe(file, origen, l);
@@ -136,7 +138,7 @@ async function sync() {
       const es = p.loc[cfg.locale_origen || "es"];
       const html = await render(es.file, es.body, "es", adjuntos);
       const r = apiOk("POST", `/help_center/sections/${p.secId}/articles.json`, { article: {
-        title: es.fm.titulo, body: html, locale: zl(cfg.locale_origen || "es"), draft: draft(es.fm),
+        title: es.fm.title, body: html, locale: zl(cfg.locale_origen || "es"), draft: draft(es.fm),
         permission_group_id: cfg.permission_group_id, user_segment_id: cfg.user_segment_id,
         label_names: es.fm.etiquetas || [] } });
       id = r.article.id; setFm(es.file, "zendesk_id", id);
@@ -154,7 +156,7 @@ async function sync() {
       const nuevo = p.accion === "crear" && l === (cfg.locale_origen || "es") && !subidas;
       if (nuevo) continue;
       if (p.accion === "actualizar" && !p.cambios.includes(l) && !subidas) continue;
-      const translation = { title: v.fm.titulo, body: await render(v.file, v.body, l, adjuntos), draft: draft(v.fm) };
+      const translation = { title: v.fm.title, body: await render(v.file, v.body, l, adjuntos), draft: draft(v.fm) };
       if (existentes.has(zl(l).toLowerCase())) apiOk("PUT", `/help_center/articles/${id}/translations/${zl(l)}.json`, { translation });
       else apiOk("POST", `/help_center/articles/${id}/translations.json`, { translation: { locale: zl(l), ...translation } });
     }
@@ -257,9 +259,9 @@ function check() {
   const errores = []; const secs = new Set(seccionesValidas());
   for (const l of cfg.locales) for (const file of articulos(l)) {
     const { fm, body } = parse(file); const rel = `${l}/${relDe(file, l)}`;
-    for (const k of ["titulo", "seccion", "estado"]) if (!fm[k]) errores.push(`${rel}: falta '${k}'`);
+    for (const k of ["title", "seccion", "estado"]) if (!fm[k]) errores.push(`${rel}: falta '${k}'`);
     if (fm.seccion && !secs.has(fm.seccion)) errores.push(`${rel}: sección '${fm.seccion}' no existe en zendesk.json`);
-    if (fm.estado && !["borrador", "publicado"].includes(fm.estado)) errores.push(`${rel}: estado '${fm.estado}' inválido`);
+    if (fm.estado && !["borrador", "publicado", "esperando-app"].includes(fm.estado)) errores.push(`${rel}: estado '${fm.estado}' inválido`);
     if (l !== cfg.locale_origen && !fm.traduccion_de) errores.push(`${rel}: falta 'traduccion_de'`);
     for (const img of imagenesDe(file, body)) if (!existsSync(img.path)) errores.push(`${rel}: falta la imagen ${img.ref}`);
   }
