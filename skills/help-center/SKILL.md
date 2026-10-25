@@ -13,7 +13,8 @@ $HC check                      # valida frontmatter, secciones e imágenes
 $HC afectados /crm/segments    # artículos que cubren una pantalla de la app
 $HC traducciones               # EN que faltan o están desfasadas
 $HC hash articulos/es/...md    # valor para traduccion_de al traducir
-$HC estructura --dry-run       # categorías/secciones de zendesk.json que faltan
+$HC estructura --dry-run       # plan para dejar la marca como zendesk.json: crear, renombrar, ordenar, sobrantes
+$HC estructura [--borrar]      # aplica; lo sobrante solo se borra con --borrar y si está vacío
 $HC sync --dry-run             # plan de cambios sin escribir
 $HC sync                       # aplica: crea/actualiza, sube imágenes, escribe zendesk_id
 ```

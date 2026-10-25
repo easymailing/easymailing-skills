@@ -11,14 +11,16 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const HC = join(AQUI, "..", "scripts", "hc.mjs");
 const FAKE = join(AQUI, "fake-zendesk.mjs");
 
-function repo({ subdominio = "easymailing-app", conIds = true } = {}) {
+function repo({ subdominio = "easymailing-app", conIds = true, zdInicial = {}, categorias, ids } = {}) {
   const d = mkdtempSync(join(tmpdir(), "hc-"));
   const cfg = { subdominio, locale_origen: "es", locales: ["es", "en"], permission_group_id: 5, user_segment_id: 6,
     categorias: [{ clave: "contactos", nombre: { es: "Contactos", en: "Contacts" }, secciones: [{ clave: "segmentos", nombre: { es: "Segmentos", en: "Segments" } }] }],
     ids: conIds ? { categorias: { contactos: 100 }, secciones: { "contactos/segmentos": 200 } } : { categorias: {}, secciones: {} } };
+  if (categorias) cfg.categorias = categorias;
+  if (ids) cfg.ids = ids;
   writeFileSync(join(d, "zendesk.json"), JSON.stringify(cfg, null, 2));
   writeFileSync(join(d, ".sync-estado.json"), "{}");
-  const zd = join(d, "zd.json"); writeFileSync(zd, JSON.stringify({ seq: 1000, articles: {}, calls: [] }));
+  const zd = join(d, "zd.json"); writeFileSync(zd, JSON.stringify({ seq: 1000, articles: {}, calls: [], ...zdInicial }));
   const fake = join(d, "em-api"); writeFileSync(fake, `#!/bin/sh\nexec node ${JSON.stringify(FAKE)} "$@"\n`); chmodSync(fake, 0o755);
   const art = (loc, slug, fm, cuerpo) => {
     const p = join(d, "articulos", loc, "contactos", "segmentos"); mkdirSync(p, { recursive: true });
@@ -135,4 +137,70 @@ test("13 tras sync (que añade zendesk_id) la traducción no aparece desfasada",
   r.run("sync");
   const out = r.run("traducciones"); assert.equal(out.status, 0);
   assert.doesNotMatch(out.stdout, /desfasada/);
+});
+
+// ---------- estructura ----------
+// Zendesk: «Contactos» (100) con «Segmentos» (200) y una categoría sobrante «Marketing» (300) con «Campañas» (301).
+const zdEstructura = () => ({
+  categories: { 100: { position: 0, translations: { es: "Contactos", en: "Contacts" } }, 300: { position: 0, translations: { es: "Marketing", en: "Marketing" } } },
+  sections: { 200: { category_id: 100, position: 0, translations: { es: "Segmentos" } }, 301: { category_id: 300, position: 0, translations: { es: "Campañas", en: "Campaigns" } } },
+});
+// zendesk.json deseado: Maia (nueva) primero, «Contactos y audiencias» después con Segmentos e Importar (nueva).
+const catsDeseadas = [
+  { clave: "maia", nombre: { es: "Maia", en: "Maia" }, secciones: [{ clave: "empezar", nombre: { es: "Empezar", en: "Getting started" } }] },
+  { clave: "contactos", nombre: { es: "Contactos y audiencias", en: "Contacts and audiences" }, secciones: [
+    { clave: "importar", nombre: { es: "Importar", en: "Import" } }, { clave: "segmentos", nombre: { es: "Segmentos", en: "Segments" } }] },
+];
+const repoEstructura = (zd = zdEstructura()) => repo({ zdInicial: zd, categorias: catsDeseadas, ids: { categorias: { contactos: 100 }, secciones: { "contactos/segmentos": 200 } } });
+
+test("14 estructura --dry-run: plan de crear, renombrar, ordenar y borrar sin escribir", () => {
+  const r = repoEstructura(); const out = r.run("estructura", "--dry-run");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /crear categoría maia/);
+  assert.match(out.stdout, /crear sección contactos\/importar/);
+  assert.match(out.stdout, /renombrar categoría contactos \(es\): «Contactos» → «Contactos y audiencias»/);
+  assert.match(out.stdout, /renombrar sección contactos\/segmentos \(en\): «—» → «Segments»/);
+  assert.match(out.stdout, /ordenar categoría contactos: 0 → 1/);
+  assert.match(out.stdout, /ordenar sección contactos\/segmentos: 0 → 1/);
+  assert.match(out.stdout, /borrar sección «Campañas» \(id 301, vacía\) \[necesita --borrar\]/);
+  assert.match(out.stdout, /borrar categoría «Marketing» \(id 300, vacía\) \[necesita --borrar\]/);
+  assert.equal(r.escrituras().length, 0);
+});
+
+test("15 estructura sin --borrar crea, renombra y ordena, pero no borra", () => {
+  const r = repoEstructura(); const out = r.run("estructura");
+  assert.equal(out.status, 0, out.stderr);
+  const st = r.zdState();
+  assert.equal(st.categories[100].translations.es, "Contactos y audiencias");
+  assert.equal(st.categories[100].translations.en, "Contacts and audiences");
+  assert.equal(st.categories[100].position, 1);
+  assert.equal(st.sections[200].translations.en, "Segments", "crea la traducción que faltaba");
+  assert.equal(st.sections[200].position, 1);
+  assert.ok(st.categories[300] && st.sections[301], "no borra sin --borrar");
+  assert.ok(!r.escrituras().some((c) => c.metodo === "DELETE"));
+  const cfg = JSON.parse(readFileSync(join(r.d, "zendesk.json"), "utf8"));
+  const maia = cfg.ids.categorias.maia; assert.ok(maia);
+  assert.equal(st.categories[maia].position, 0);
+  assert.equal(st.categories[maia].translations.en, "Maia");
+  const imp = cfg.ids.secciones["contactos/importar"];
+  assert.equal(st.sections[imp].category_id, 100); assert.equal(st.sections[imp].position, 0);
+  assert.ok(r.escrituras().every((c) => c.sub === "easymailing-app"));
+});
+
+test("16 estructura --borrar elimina lo sobrante vacío y una segunda pasada no cambia nada", () => {
+  const r = repoEstructura(); const out = r.run("estructura", "--borrar");
+  assert.equal(out.status, 0, out.stderr);
+  const st = r.zdState(); assert.ok(!st.categories[300]); assert.ok(!st.sections[301]);
+  const n = r.escrituras().length;
+  const otra = r.run("estructura", "--borrar"); assert.equal(otra.status, 0, otra.stderr);
+  assert.match(otra.stdout, /0 cambio/);
+  assert.equal(r.escrituras().length, n);
+});
+
+test("17 estructura se niega si una sección sobrante tiene artículos", () => {
+  const zd = zdEstructura(); zd.articles = { 9: { id: 9, section_id: 301, translations: {} } };
+  const r = repoEstructura(zd); const out = r.run("estructura", "--borrar");
+  assert.notEqual(out.status, 0);
+  assert.match(out.stderr, /tiene 1 artículo/);
+  assert.equal(r.escrituras().length, 0);
 });

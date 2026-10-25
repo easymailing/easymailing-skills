@@ -31,7 +31,35 @@ if (metodo === "POST" && (m = ruta.match(/^\/help_center\/articles\/(\d+)\/trans
 if (metodo === "POST" && (m = ruta.match(/^\/help_center\/articles\/(\d+)\/attachments\.json$/))) {
   const id = nid(); out({ article_attachment: { id, content_url: `https://${process.env.ZENDESK_SUBDOMAIN}.zendesk.com/hc/article_attachments/${id}` } });
 }
-if (metodo === "POST" && ruta === "/help_center/categories.json") { const id = nid(); out({ category: { id } }); }
-if (metodo === "POST" && (m = ruta.match(/^\/help_center\/categories\/(\d+)\/sections\.json$/))) { const id = nid(); out({ section: { id } }); }
-if (metodo === "POST" && (m = ruta.match(/^\/help_center\/(categories|sections)\/(\d+)\/translations\.json$/))) out({ translation: {} });
+// Estructura: st.categories / st.sections = { id: { position, category_id?, translations: { locale: título } } }
+st.categories ??= {}; st.sections ??= {};
+const coleccion = (t) => (t === "categories" ? st.categories : st.sections);
+if (metodo === "POST" && ruta === "/help_center/categories.json") {
+  const id = nid(); const c = data.category; st.categories[id] = { position: c.position ?? 0, translations: { [c.locale]: c.name } }; out({ category: { id } });
+}
+if (metodo === "POST" && (m = ruta.match(/^\/help_center\/categories\/(\d+)\/sections\.json$/))) {
+  const id = nid(); const s = data.section; st.sections[id] = { category_id: +m[1], position: s.position ?? 0, translations: { [s.locale]: s.name } }; out({ section: { id } });
+}
+if (metodo === "POST" && (m = ruta.match(/^\/help_center\/(categories|sections)\/(\d+)\/translations\.json$/))) {
+  const it = coleccion(m[1])[m[2]]; if (it) it.translations[data.translation.locale] = data.translation.title; out({ translation: {} });
+}
+if (metodo === "PUT" && (m = ruta.match(/^\/help_center\/(categories|sections)\/(\d+)\/translations\/([\w-]+)\.json$/))) {
+  const it = coleccion(m[1])[m[2]]; if (!it || !(m[3] in it.translations)) err(404); it.translations[m[3]] = data.translation.title; out({ translation: {} });
+}
+if (metodo === "PUT" && (m = ruta.match(/^\/help_center\/(categories|sections)\/(\d+)\.json$/))) {
+  const it = coleccion(m[1])[m[2]]; if (!it) err(404); Object.assign(it, data.category || data.section); out({});
+}
+if (metodo === "DELETE" && (m = ruta.match(/^\/help_center\/(categories|sections)\/(\d+)\.json$/))) {
+  delete coleccion(m[1])[m[2]];
+  if (m[1] === "categories") for (const [id, s] of Object.entries(st.sections)) if (String(s.category_id) === m[2]) delete st.sections[id];
+  out({});
+}
+if (metodo === "GET" && (m = ruta.match(/^\/help_center\/([\w-]+)\/(categories|sections)\.json$/))) {
+  const items = Object.entries(coleccion(m[2])).filter(([, x]) => m[1] in x.translations)
+    .map(([id, x]) => ({ id: +id, name: x.translations[m[1]], position: x.position, category_id: x.category_id }));
+  out({ [m[2]]: items, next_page: null });
+}
+if (metodo === "GET" && (m = ruta.match(/^\/help_center\/sections\/(\d+)\/articles\.json$/))) {
+  const n = Object.values(st.articles).filter((a) => String(a.section_id) === m[1]).length; out({ articles: [], count: n });
+}
 err(400);

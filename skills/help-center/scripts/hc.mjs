@@ -164,31 +164,93 @@ async function sync() {
   }
 }
 
+// Lista categorías o secciones de la marca en cada locale: { es: {id: item}, en: {...} }.
+function listar(tipo) {
+  const porLocale = {};
+  for (const l of cfg.locales) {
+    const items = [];
+    for (let page = 1; ; page++) {
+      const j = apiOk("GET", `/help_center/${zl(l)}/${tipo}.json?per_page=100&page=${page}`);
+      items.push(...(j[tipo] || []));
+      if (!j.next_page) break;
+    }
+    porLocale[l] = Object.fromEntries(items.map((x) => [x.id, x]));
+  }
+  return porLocale;
+}
+const articulosEn = (secId) => { const j = apiOk("GET", `/help_center/sections/${secId}/articles.json?per_page=1`); return j.count ?? (j.articles || []).length; };
+
+// Deja la estructura de la marca igual que zendesk.json: crea lo que falta, renombra (por locale) y ordena
+// lo existente (posición = orden en zendesk.json). Lo que hay en Zendesk y no en zendesk.json solo se borra
+// con --borrar y si no tiene artículos (borrar una categoría en Zendesk borra sus secciones y artículos).
 function estructura() {
   if (!cfg.subdominio) fallo("marca no configurada: falta 'subdominio' en zendesk.json");
-  const pend = [];
-  for (const c of cfg.categorias) {
-    if (!cfg.ids.categorias[c.clave]) pend.push(`categoría ${c.clave}`);
-    for (const s of c.secciones) if (!cfg.ids.secciones[`${c.clave}/${s.clave}`]) pend.push(`sección ${c.clave}/${s.clave}`);
-  }
-  process.stdout.write(`Estructura: crear ${pend.length}${pend.length ? "\n  " + pend.join("\n  ") : ""}\n`);
-  if (dry || !pend.length) return;
-  for (const c of cfg.categorias) {
-    if (!cfg.ids.categorias[c.clave]) {
-      const id = apiOk("POST", "/help_center/categories.json", { category: { name: c.nombre.es, locale: zl("es") } }).category.id;
-      cfg.ids.categorias[c.clave] = id;
-      if (c.nombre.en) apiOk("POST", `/help_center/categories/${id}/translations.json`, { translation: { locale: zl("en"), title: c.nombre.en } });
+  const borrar = args.includes("--borrar");
+  const cats = listar("categories"); const secs = listar("sections");
+  const origen = cfg.locale_origen || "es";
+  const plan = []; const nombreDe = (x) => x?.name ?? x?.title;
+  const renombres = (remoto, nombre) => cfg.locales.filter((l) => nombre[l] && nombreDe(remoto[l]) !== nombre[l]);
+  const conocidosCat = new Set(Object.values(cfg.ids.categorias).map(String));
+  const conocidosSec = new Set(Object.values(cfg.ids.secciones).map(String));
+
+  cfg.categorias.forEach((c, pos) => {
+    const id = cfg.ids.categorias[c.clave];
+    if (!id) {
+      plan.push({ op: "crear", tipo: "categoría", clave: c.clave, c, pos, txt: `crear categoría ${c.clave} «${c.nombre.es}»` });
+      c.secciones.forEach((s, spos) => plan.push({ op: "crear", tipo: "sección", clave: `${c.clave}/${s.clave}`, c, s, pos: spos, txt: `crear sección ${c.clave}/${s.clave} «${s.nombre.es}»` }));
+      return;
     }
-    for (const s of c.secciones) {
-      const k = `${c.clave}/${s.clave}`;
-      if (cfg.ids.secciones[k]) continue;
-      const id = apiOk("POST", `/help_center/categories/${cfg.ids.categorias[c.clave]}/sections.json`, { section: { name: s.nombre.es, locale: zl("es") } }).section.id;
-      cfg.ids.secciones[k] = id;
-      if (s.nombre.en) apiOk("POST", `/help_center/sections/${id}/translations.json`, { translation: { locale: zl("en"), title: s.nombre.en } });
-      writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
-    }
+    const r = Object.fromEntries(cfg.locales.map((l) => [l, cats[l][id]]));
+    if (!r[origen]) fallo(`la categoría ${c.clave} (id ${id}) no existe en la marca: quita su id de zendesk.json para crearla`);
+    for (const l of renombres(r, c.nombre)) plan.push({ op: "renombrar", ruta: `categories/${id}`, l, titulo: c.nombre[l], txt: `renombrar categoría ${c.clave} (${l}): «${nombreDe(r[l]) ?? "—"}» → «${c.nombre[l]}»` });
+    if (r[origen].position !== pos) plan.push({ op: "ordenar", ruta: `categories/${id}`, cuerpo: { category: { position: pos } }, txt: `ordenar categoría ${c.clave}: ${r[origen].position} → ${pos}` });
+    c.secciones.forEach((s, spos) => {
+      const k = `${c.clave}/${s.clave}`; const sid = cfg.ids.secciones[k];
+      if (!sid) return plan.push({ op: "crear", tipo: "sección", clave: k, c, s, pos: spos, txt: `crear sección ${k} «${s.nombre.es}»` });
+      const rs = Object.fromEntries(cfg.locales.map((l) => [l, secs[l][sid]]));
+      if (!rs[origen]) fallo(`la sección ${k} (id ${sid}) no existe en la marca: quita su id de zendesk.json para crearla`);
+      if (String(rs[origen].category_id) !== String(id)) fallo(`la sección ${k} está en otra categoría de Zendesk: mover secciones no está soportado`);
+      for (const l of renombres(rs, s.nombre)) plan.push({ op: "renombrar", ruta: `sections/${sid}`, l, titulo: s.nombre[l], txt: `renombrar sección ${k} (${l}): «${nombreDe(rs[l]) ?? "—"}» → «${s.nombre[l]}»` });
+      if (rs[origen].position !== spos) plan.push({ op: "ordenar", ruta: `sections/${sid}`, cuerpo: { section: { position: spos } }, txt: `ordenar sección ${k}: ${rs[origen].position} → ${spos}` });
+    });
+  });
+
+  // Sobrantes: secciones primero (las de una categoría sobrante también), luego categorías.
+  const sobrantes = [];
+  for (const s of Object.values(secs[origen])) if (!conocidosSec.has(String(s.id))) {
+    const n = articulosEn(s.id);
+    if (n) fallo(`la sección «${s.name}» (id ${s.id}) no está en zendesk.json y tiene ${n} artículo(s): no se toca. Añádela a zendesk.json o mueve sus artículos.`);
+    sobrantes.push({ op: "borrar", ruta: `sections/${s.id}`, txt: `borrar sección «${s.name}» (id ${s.id}, vacía)` });
   }
-  writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+  for (const c of Object.values(cats[origen])) if (!conocidosCat.has(String(c.id))) {
+    if (Object.values(secs[origen]).some((s) => String(s.category_id) === String(c.id) && conocidosSec.has(String(s.id)))) fallo(`la categoría «${c.name}» (id ${c.id}) no está en zendesk.json pero contiene secciones que sí: no se borra`);
+    sobrantes.push({ op: "borrar", ruta: `categories/${c.id}`, txt: `borrar categoría «${c.name}» (id ${c.id}, vacía)` });
+  }
+
+  const todos = [...plan, ...sobrantes];
+  const lineas = todos.map((p) => `  ${p.txt}${p.op === "borrar" && !borrar ? " [necesita --borrar]" : ""}`);
+  process.stdout.write(`Estructura de ${cfg.subdominio}: ${todos.length} cambio(s)${lineas.length ? "\n" + lineas.join("\n") : ""}\n`);
+  if (dry || !todos.length) return;
+
+  const guardar = () => writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+  for (const p of plan) {
+    if (p.op === "crear" && p.tipo === "categoría") {
+      const id = apiOk("POST", "/help_center/categories.json", { category: { name: p.c.nombre[origen], locale: zl(origen), position: p.pos } }).category.id;
+      cfg.ids.categorias[p.clave] = id; guardar();
+      for (const l of cfg.locales.filter((x) => x !== origen && p.c.nombre[x])) apiOk("POST", `/help_center/categories/${id}/translations.json`, { translation: { locale: zl(l), title: p.c.nombre[l] } });
+    } else if (p.op === "crear") {
+      const id = apiOk("POST", `/help_center/categories/${cfg.ids.categorias[p.c.clave]}/sections.json`, { section: { name: p.s.nombre[origen], locale: zl(origen), position: p.pos } }).section.id;
+      cfg.ids.secciones[p.clave] = id; guardar();
+      for (const l of cfg.locales.filter((x) => x !== origen && p.s.nombre[x])) apiOk("POST", `/help_center/sections/${id}/translations.json`, { translation: { locale: zl(l), title: p.s.nombre[l] } });
+    } else if (p.op === "renombrar") {
+      // Sin traducción en ese locale el PUT falla: entonces se crea.
+      if (!api("PUT", `/help_center/${p.ruta}/translations/${zl(p.l)}.json`, { translation: { title: p.titulo } }).ok)
+        apiOk("POST", `/help_center/${p.ruta}/translations.json`, { translation: { locale: zl(p.l), title: p.titulo } });
+    } else if (p.op === "ordenar") apiOk("PUT", `/help_center/${p.ruta}.json`, p.cuerpo);
+    process.stdout.write(`  ok ${p.txt}\n`);
+  }
+  if (borrar) for (const p of sobrantes) { apiOk("DELETE", `/help_center/${p.ruta}.json`); process.stdout.write(`  ok ${p.txt}\n`); }
+  guardar();
 }
 
 function check() {
@@ -228,6 +290,6 @@ switch (cmd) {
     break;
   }
   default:
-    process.stderr.write("uso: hc <check|estructura [--dry-run]|sync [--dry-run]|afectados <ruta>|traducciones|hash <fichero>>\n");
+    process.stderr.write("uso: hc <check|estructura [--dry-run] [--borrar]|sync [--dry-run]|afectados <ruta>|traducciones|hash <fichero>>\n");
     process.exit(cmd ? 2 : 0);
 }
