@@ -26,7 +26,7 @@ npx skills install https://github.com/easymailing/easymailing-skills.git -g --fo
 | [`dataforseo`](skills/dataforseo/) | Datos SEO de DataForSEO por línea de comandos — volumen y dificultad de keywords, backlinks, SERP, competidores, tendencias, auditorías técn |
 | [`easymailing-admin-api`](skills/easymailing-admin-api/) | Consulta la Admin API interna de Easymailing: dashboard de plataforma, delivery servers y scores, IP blocks, salud/métricas/issues de una ap |
 | [`easymailing-kb`](skills/easymailing-kb/) | Busca en la documentación pública de Easymailing (help center, blog, API pública, integraciones, precios, legal) y es la fuente de verdad pa |
-| [`em-help-center`](skills/help-center/) | Help Center NUEVO de la Customer App (segunda marca de Zendesk, no pública hasta el lanzamiento): sincroniza los artículos Markdown del repo |
+| [`em-help-center`](skills/help-center/) | Help Center NUEVO (portal propio soporte.easymailing.com, ya en producción): valida los artículos del repo help-center; en Zendesk no se publica nada |
 | [`em-kb-article`](skills/kb-article/) | Use when creating knowledge base articles for Easymailing |
 | [`mailerq-api`](skills/mailerq-api/) | Diagnostica la infraestructura de envío de Easymailing con la API de MailerQ: tasas de entrega, bounces, bloqueos de IP, throttling, logs de |
 | [`em-marketing-content`](skills/marketing-content/) | Use when creating marketing content for Easymailing - blog articles, integration pages, or product pages |
@@ -85,7 +85,7 @@ Código/Obsidian ──► em-newsletter ──► Por audiencia o único
 ### Artículos de Ayuda
 
 ```
-Código/App de test ──► em-kb-article ──► Zendesk (borrador bilingüe)
+Código/App de test ──► em-kb-article ──► repo help-center (borrador bilingüe) ──► soporte.easymailing.com
                                       └── Obsidian/Knowledge-Base/
 ```
 

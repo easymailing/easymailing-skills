@@ -5,7 +5,7 @@ description: Use when creating knowledge base articles for Easymailing. Also use
 
 # Knowledge Base Article para Easymailing
 
-Crea artículos de base de conocimiento para Easymailing, consultando código, navegando la app cuando sea necesario, y publicando como borrador en Zendesk.
+Crea artículos de base de conocimiento para Easymailing, consultando código, navegando la app cuando sea necesario, y dejándolos en borrador en el repo `help-center` (portal `soporte.easymailing.com`). **En Zendesk no se publica nada.**
 
 ## Dónde se escribe y cómo se publica
 
@@ -168,10 +168,9 @@ Itera hasta que el usuario apruebe.
 - Inglés: mismo camino en `articulos/en/`, con `traduccion_de` = `hc hash` del español.
 - Capturas en `imagenes/<slug>/`. Notas con `> [!INFO]` / `> [!AVISO]`. No hace falta generar HTML: lo hace `hc`.
 
-## Fase 6: Sincronizar con Zendesk
+## Fase 6: Dejarlo listo en el portal
 
 1. `hc check` (corrige lo que señale).
-2. `hc sync --dry-run` → enseña el plan a Sergio.
-3. `hc sync` → crea el borrador en la marca nueva y guarda `zendesk_id`.
-4. Haz commit en el repo `help-center` (un commit por artículo o tanda).
-5. **Publicar** (`estado: publicado` + `hc sync`) solo cuando Sergio lo diga.
+2. Commit con pathspec en el repo `help-center` (un commit por artículo o tanda) y push de la rama de trabajo (`helpdesk/portal-base`).
+3. **Publicar** = `estado: publicado` y desplegar el portal, solo cuando Sergio lo diga.
+4. Nunca `hc sync` ni Zendesk: el Help Center antiguo (`ayuda.easymailing.com`) solo se mantiene para las cuentas legacy y no recibe artículos.
