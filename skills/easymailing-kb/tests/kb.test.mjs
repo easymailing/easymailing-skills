@@ -34,7 +34,8 @@ test("1 buscar hace POST al vector store con max por defecto 5", () => {
   assert.deepEqual(c.args.slice(0, 3), ["openai-kb", "POST", "/vector_stores/vs_697921a6ab408191bfb8c96447b733da/search"]);
   assert.deepEqual(JSON.parse(c.data), { query: "automatizaciones", max_num_results: 5 });
   assert.match(r.stdout, /Automatizaciones\nType: help_center {2}Score: 0\.87\nURL: https:\/\/x\/y/);
-  assert.match(r.stdout, /--- 1 resultado\(s\) encontrado\(s\) ---/);
+  // Sin tipo se consultan los dos almacenes: el simulado devuelve un resultado por cada uno.
+  assert.match(r.stdout, /--- 2 resultado\(s\) encontrado\(s\) ---/);
   assert.ok(!r.stdout.includes("a".repeat(301)));
 });
 
@@ -66,4 +67,29 @@ test("5 fallo de em-api sale con error", () => {
   const r = e.run("buscar", "x");
   assert.equal(r.status, 1);
   assert.match(r.stderr, /kb:.*401/);
+});
+
+test("sin tipo consulta también el Help Center nuevo y mezcla por puntuación", () => {
+  const e = entorno(RESP);
+  const r = e.run("buscar", "crm", "--max", "1");
+  assert.equal(r.status, 0, r.stderr);
+  const rutas = e.calls().map((c) => c.args[2]);
+  assert.deepEqual(rutas, ["/vector_stores/vs_697921a6ab408191bfb8c96447b733da/search", "/vector_stores/vs_6b0024d872648191ba3f877cdab47366/search"]);
+  assert.match(r.stdout, /--- 1 resultado\(s\) encontrado\(s\) ---/);
+});
+
+test("--type customer_app_help consulta solo el Help Center nuevo, sin filtro", () => {
+  const e = entorno(RESP);
+  const r = e.run("buscar", "oportunidades", "--type", "customer_app_help");
+  assert.equal(r.status, 0, r.stderr);
+  const c = e.calls();
+  assert.equal(c.length, 1);
+  assert.equal(c[0].args[2], "/vector_stores/vs_6b0024d872648191ba3f877cdab47366/search");
+  assert.deepEqual(JSON.parse(c[0].data), { query: "oportunidades", max_num_results: 5 });
+});
+
+test("un tipo del almacén general no consulta el Help Center nuevo", () => {
+  const e = entorno(RESP);
+  e.run("buscar", "x", "--type", "blog");
+  assert.equal(e.calls().length, 1);
 });

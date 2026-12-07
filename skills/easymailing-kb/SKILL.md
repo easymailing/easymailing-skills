@@ -44,7 +44,8 @@ No usar esta skill sola si:
 
 | Tipo | Filtro `--type` | Que contiene |
 |------|-----------------|--------------|
-| Help Center | `help_center` | Articulos de ayuda (Zendesk) |
+| Help Center nuevo | `customer_app_help` | Ayuda vigente (soporte.easymailing.com): CRM, Oportunidades, Tareas, Gmail y Calendar, Secuencias, Maia, flujos y el resto de la app nueva |
+| Help Center antiguo | `help_center` | Articulos de ayuda del panel clasico (Zendesk). No describe el CRM ni la app nueva |
 | API Docs | `api_docs` | Documentacion de la API publica |
 | Precios | `prices` | Planes y tarifas |
 | Legal | `legal` | Terminos, privacidad, textos legales |
@@ -52,9 +53,18 @@ No usar esta skill sola si:
 | Guias | `guides` | Guias de uso e industrias |
 | Blog | `blog` | Posts del blog |
 
+## Regla para afirmar que Easymailing NO tiene algo
+
+Easymailing tiene CRM (Contactos, Empresas, Oportunidades, Tareas, Secuencias, paginas de reserva) desde noviembre de 2026. Antes de escribir que Easymailing «no tiene», «no incluye» o «no es» algo:
+
+1. Busca sin `--type` (consulta los dos almacenes) y tambien con `--type customer_app_help`.
+2. Lee `~/conocimiento/producto/funcionalidades.md`.
+3. Si sigue sin aparecer, escribe «no verificado», nunca «no lo tiene». Los articulos antiguos del blog (comparativas incluidas) NO son prueba: pueden ser anteriores al lanzamiento del CRM.
+
 ## Como priorizar tipos de contenido
 
-- **Help Center** → fuente principal para uso del producto
+- **Help Center nuevo (`customer_app_help`)** → fuente principal para saber que existe hoy en el producto y como se usa
+- **Help Center antiguo (`help_center`)** → solo para el panel clasico; que algo no aparezca ahi no significa que no exista
 - **API Docs** → fuente principal para preguntas tecnicas de API publica
 - **Prices** → fuente principal para pricing y planes
 - **Legal** → fuente principal para terminos, privacidad y cumplimiento publicado
@@ -77,6 +87,7 @@ Opciones: `--type|--filtro TIPO`, `--max|--limit N` (por defecto 5), `--full|--c
 $KB buscar "deliverability mejores practicas"
 
 # Filtrar por tipo
+$KB buscar "crear una oportunidad" --type customer_app_help
 $KB buscar "automatizaciones" --type help_center
 $KB buscar "email marketing pymes" --type blog
 $KB buscar "POST contacts" --type api_docs
@@ -106,7 +117,7 @@ Usar para preguntas tipo:
 - "Que hace esta opcion?"
 
 Buscar primero:
-- `help_center`
+- `customer_app_help` (app nueva) y `help_center` (panel clasico)
 - `guides` si falta contexto o ejemplos
 
 Cubrir si aplica:
