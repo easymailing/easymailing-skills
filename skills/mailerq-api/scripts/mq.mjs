@@ -18,7 +18,8 @@ const AYUDA = `uso: mq <comando> [opciones]
   clientes [--horas N]                    clientes que envían y su tasa de éxito
   etiquetas [--horas N]                   tipo + cliente + campaña
   logs [--destinatario X] [--dominio D] [--ip IP] [--resultado accepted|error|timeout] [--codigo N] [--tag T] [--horas N] [--limite N] [--offset N]
-        --destinatario con email completo busca exacto en todo el histórico; con texto parcial, solo las últimas --horas (168 por defecto)
+        sin --horas mira los últimos 7 días y solo amplía al histórico si filtras por --dominio o --ip; email completo en --destinatario busca en todo el histórico;
+        con solo --resultado, --codigo, --tag o destinatario parcial, pasa --horas para ir más atrás
   recientes [--minutos N]                 últimos eventos (máx. 200)
   mensajes [--horas N] [--tag T] [--ip IP] [--dominio D] [--resultado R] [--app-id ID] [--campana-id ID] [--limite N]
   intentos <envelope>                     traza de intentos de un mensaje
