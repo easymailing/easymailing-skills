@@ -24,7 +24,7 @@ REST API que monitoriza la infraestructura de envio de Easymailing. Parsea los l
 
 ### Autenticacion
 
-Todo pasa por `em-api mailerq` (token `Bearer` resuelto solo, nunca lo manejes). El API real está en `https://bridge-agents.easymailing.com/mailerq-api`: un puente que depende del Mac Mini (túnel SSH + ngrok). Si falla con 502/503/504 o sin conexión, `mq` imprime «El puente de MailerQ en el Mac Mini no responde» y sale con 1: avisa a Sergio, no reintentes en bucle.
+Todo pasa por `em-api mailerq` (token `Bearer` resuelto solo, nunca lo manejes). El API real está en `https://bridge-agents.easymailing.com/mailerq-api`: un puente que depende del Mac Mini (túnel SSH + ngrok). Si falla con 502/503/504 o sin conexión, `mq` imprime «MailerQ no respondió a tiempo» y sale con 1. Casi siempre es una consulta pesada, no el túnel: el relay corta a los 30 s y, mientras dura una consulta lenta, el API no atiende nada más. Ejecuta `mq check`; si responde, acota la consulta (`--horas`, email completo en `--destinatario`). Solo si `mq check` falla dos veces separadas 1 min, avisa a Sergio de que el túnel puede estar caído. No reintentes en bucle.
 
 CLI de lectura (desde la raíz del repo; en OpenClaw, ejecuta los comandos mediante `gateway_exec`):
 

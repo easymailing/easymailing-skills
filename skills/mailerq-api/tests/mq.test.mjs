@@ -113,7 +113,7 @@ for (const code of ["502", "503", "504", "000"]) {
     const e = entorno({ "/stats/summary": { __fallo: `HTTP ${code}\nBad gateway` } });
     const r = e.run("stats");
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /El puente de MailerQ en el Mac Mini no responde \(bridge-agents\.easymailing\.com\)/);
+    assert.match(r.stderr, /MailerQ no respondió a tiempo/);
     assert.equal(r.stdout, "");
   });
 }
@@ -122,7 +122,7 @@ test("11 otro error HTTP no se confunde con el puente", () => {
   const e = entorno({ "/stats/summary": { __fallo: "HTTP 401\nunauthorized" } });
   const r = e.run("stats");
   assert.equal(r.status, 1);
-  assert.doesNotMatch(r.stderr, /puente de MailerQ/);
+  assert.doesNotMatch(r.stderr, /no respondió a tiempo/);
   assert.match(r.stderr, /HTTP 401/);
 });
 

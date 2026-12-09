@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const EM_API = process.env.EM_API_BIN || (() => { const r = join(import.meta.dirname, "..", "..", "..", "bin", "em-api"); return existsSync(r) ? r : "em-api"; })();
-const PUENTE_CAIDO = "El puente de MailerQ en el Mac Mini no responde (bridge-agents.easymailing.com). Comprueba el túnel SSH y ngrok del Mac Mini.";
+const PUENTE_CAIDO = "MailerQ no respondió a tiempo (el relay corta a los 30 s). Ejecuta `mq check`: si responde, el túnel está bien y la consulta es demasiado pesada (acótala con --horas, o usa el email completo en --destinatario); si tampoco responde, espera 1 min y repite antes de dar por caído el túnel SSH o ngrok del Mac Mini.";
 
 function uso(msg) { process.stderr.write(`mq: ${msg}\n${AYUDA}`); process.exit(2); }
 
@@ -17,7 +17,8 @@ const AYUDA = `uso: mq <comando> [opciones]
         [--horas N] [--dominio D] [--ip IP] [--tag T] [--app-id ID]
   clientes [--horas N]                    clientes que envían y su tasa de éxito
   etiquetas [--horas N]                   tipo + cliente + campaña
-  logs [--destinatario X] [--dominio D] [--ip IP] [--resultado accepted|error|timeout] [--codigo N] [--tag T] [--limite N] [--offset N]
+  logs [--destinatario X] [--dominio D] [--ip IP] [--resultado accepted|error|timeout] [--codigo N] [--tag T] [--horas N] [--limite N] [--offset N]
+        --destinatario con email completo busca exacto en todo el histórico; con texto parcial, solo las últimas --horas (168 por defecto)
   recientes [--minutos N]                 últimos eventos (máx. 200)
   mensajes [--horas N] [--tag T] [--ip IP] [--dominio D] [--resultado R] [--app-id ID] [--campana-id ID] [--limite N]
   intentos <envelope>                     traza de intentos de un mensaje
@@ -81,8 +82,8 @@ switch (cmd) {
   case "clientes": { const { o } = parseOpts(resto, ["horas"]); get(`/tags/clients?hours=${encodeURIComponent(o.horas || "24")}`); break; }
   case "etiquetas": { const { o } = parseOpts(resto, ["horas"]); get(`/tags?hours=${encodeURIComponent(o.horas || "24")}`); break; }
   case "logs": {
-    const { o } = parseOpts(resto, ["destinatario", "dominio", "ip", "resultado", "codigo", "tag", "limite", "offset"]);
-    get("/logs" + qs([["recipient", o.destinatario], ["domain", o.dominio], ["source_ip", o.ip], ["result", o.resultado], ["code", o.codigo], ["tag", o.tag], ["limit", o.limite], ["offset", o.offset]]));
+    const { o } = parseOpts(resto, ["destinatario", "dominio", "ip", "resultado", "codigo", "tag", "horas", "limite", "offset"]);
+    get("/logs" + qs([["recipient", o.destinatario], ["domain", o.dominio], ["source_ip", o.ip], ["result", o.resultado], ["code", o.codigo], ["tag", o.tag], ["hours", o.horas], ["limit", o.limite], ["offset", o.offset]]));
     break;
   }
   case "recientes": { const { o } = parseOpts(resto, ["minutos"]); get(`/logs/recent?minutes=${encodeURIComponent(o.minutos || "30")}`); break; }
