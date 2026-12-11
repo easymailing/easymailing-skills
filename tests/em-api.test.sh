@@ -78,19 +78,23 @@ rm -f "$T/curl.resp"
 # 12. cabeceras extra y formato Basic literal
 cat > "$T/serv.json" <<'J'
 {"kb":{"base_url":"https://api.openai.com/v1","hosts":["api.openai.com"],"auth":{"tipo":"header","nombre":"Authorization","formato":"Bearer {token}"},"cabeceras":{"OpenAI-Beta":"assistants=v2"},"secreto":{"item":"kb","campo":"credential","env":"KB_TOKEN"}},
- "dfs":{"base_url":"https://api.dataforseo.com/v3","hosts":["api.dataforseo.com"],"auth":{"tipo":"header","nombre":"Authorization","formato":"Basic {token}"},"secreto":{"item":"dataforseo","campo":"credential","env":"DFS_TOKEN"}}}
+ "dfs":{"base_url":"https://api.dataforseo.com/v3","hosts":["api.dataforseo.com"],"auth":{"tipo":"basic","codificado":true,"usuario":"{login}"},"secreto":{"item":"dataforseo","campo":"credential","env":"DFS_TOKEN"},"vars":{"login":{"env":"DFS_LOGIN"}}}}
 J
 rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv.json" KB_TOKEN=oc-sent-v2-kb; "$REPO/bin/em-api" kb GET /models >/dev/null)
 { grep -qx 'OpenAI-Beta: assistants=v2' "$T/curl.args" && grep -qx 'Authorization: Bearer oc-sent-v2-kb' "$T/curl.args"; } && ok "12 cabeceras extra" || ko "12 cabeceras extra"
-rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv.json" DFS_TOKEN='oc-sent-v2-QUJDOg=='; "$REPO/bin/em-api" dfs GET /appendix/user_data >/dev/null)
-grep -qx 'Authorization: Basic oc-sent-v2-QUJDOg==' "$T/curl.args" && ok "13 Basic literal" || ko "13 Basic literal"
+# sentinel (OpenClaw): usuario y clave como secretos separados con -u; el proxy solo sustituye en un Basic bien formado
+rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv.json" DFS_LOGIN=oc-sent-v2.login.end DFS_TOKEN=oc-sent-v2.clave.end; "$REPO/bin/em-api" dfs GET /appendix/user_data >/dev/null)
+{ grep -qx 'oc-sent-v2.login.end:oc-sent-v2.clave.end' "$T/curl.args" && ! grep -q '^Authorization: Basic' "$T/curl.args"; } && ok "13 Basic con sentinel: -u usuario:clave" || ko "13 Basic con sentinel: -u usuario:clave"
+# 1Password: la credencial ya es base64(usuario:clave) y va literal, sin resolver el login
+rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv.json"; unset DFS_TOKEN DFS_LOGIN; "$REPO/bin/em-api" dfs GET /appendix/user_data >/dev/null)
+grep -qx 'Authorization: Basic SECRETO-FAKE-123' "$T/curl.args" && ok "13b Basic codificado desde 1Password" || ko "13b Basic codificado desde 1Password"
 # 14. basic con el token como usuario y contraseña vacía (ChartMogul)
 cat > "$T/serv2.json" <<'J'
 {"cm":{"base_url":"https://api.chartmogul.com/v1","hosts":["api.chartmogul.com"],"auth":{"tipo":"basic","usuario":"{token}"},"secreto":{"item":"cm","campo":"credential","env":"CM_TOKEN"}}}
 J
 rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv2.json" CM_TOKEN=oc-sent-v2-cm; "$REPO/bin/em-api" cm GET /ping >/dev/null)
-# con sentinel (OpenClaw) el almacén guarda la credencial Basic ya codificada: cabecera literal, sin -u
-{ grep -qx 'Authorization: Basic oc-sent-v2-cm' "$T/curl.args" && ! grep -qx -- '-u' "$T/curl.args"; } && ok "14 basic con sentinel: cabecera literal" || ko "14 basic con sentinel: cabecera literal"
+# con sentinel (OpenClaw) el almacén guarda la clave en claro y se envía igual que en local: -u token:
+{ grep -qx 'oc-sent-v2-cm:' "$T/curl.args" && ! grep -q '^Authorization: Basic' "$T/curl.args"; } && ok "14 basic con sentinel: -u" || ko "14 basic con sentinel: -u"
 rm -f "$T/curl.n"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SERVICIOS="$T/serv2.json"; "$REPO/bin/em-api" cm GET /ping >/dev/null)
 grep -qx 'SECRETO-FAKE-123:' "$T/curl.args" && ok "14b basic con token real: usuario {token}" || ko "14b basic con token real: usuario {token}"
 # 15b. userinfo en la URL no puede saltar la lista de hosts (api.stripe.com:x@evil.example)

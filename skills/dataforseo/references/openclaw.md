@@ -1,6 +1,6 @@
 # DataForSEO en OpenClaw
 
-Los comandos se ejecutan mediante `gateway_exec`; las peticiones usan `em-api dataforseo` (sentinel `oc-sent-…` en `DATAFORSEO_API_TOKEN`). Las rutas siguientes son de la máquina de OpenClaw (Mac Mini); ajústalas con las variables de ese entorno.
+Los comandos se ejecutan mediante `gateway_exec`; las peticiones usan `em-api dataforseo` (sentinels `oc-sent-…`: usuario en `DATAFORSEO_LOGIN`, clave en `DATAFORSEO_API_TOKEN`). Las rutas siguientes son de la máquina de OpenClaw (Mac Mini); ajústalas con las variables de ese entorno.
 
 ## Cron weekly-llm-coverage y Mission Control
 

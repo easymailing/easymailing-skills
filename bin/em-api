@@ -42,10 +42,11 @@ case "$(cfg .auth.tipo)" in
   header) fmt="$(cfg .auth.formato)"; args+=(-H "$(cfg .auth.nombre): ${fmt//\{token\}/$token}");;
   query)  sep='?'; [[ "$url" == *\?* ]] && sep='&'; url="$url${sep}$(cfg .auth.nombre)=$token";;
   basic)  usu="$(cfg .auth.usuario)"
-          # Sentinel de OpenClaw: el proxy no lo ve dentro del base64, así que el almacén guarda
-          # la credencial Basic ya codificada y se envía literal.
-          if [[ "$token" == oc-sent-* ]]; then args+=(-H "Authorization: Basic $token")
-          elif [[ "$usu" == *"{token}"* ]]; then args+=(-u "${usu//\{token\}/$token}:"); else args+=(-u "$(resolver "$usu"):$token"); fi;;
+          # Sentinel de OpenClaw (≥ 2026.12): el proxy solo sustituye dentro de un Basic bien formado
+          # (usuario:clave), así que el almacén guarda el valor en claro y se envía con -u.
+          # "codificado": en 1Password la credencial ya es base64(usuario:clave) y se envía literal.
+          if [[ "$token" != oc-sent-* && "$(cfg .auth.codificado)" == true ]]; then args+=(-H "Authorization: Basic $token")
+          elif [[ "$usu" == *"{token}"* ]]; then args+=(-u "${usu//\{token\}/$token}:"); else u="$(resolver "$usu")" || exit 2; args+=(-u "$u:$token"); fi;;
 esac
 while IFS=$'\t' read -r k v; do [ -n "$k" ] && args+=(-H "$k: $v"); done < <(jq -r --arg s "$svc" '.[$s].cabeceras // {} | to_entries[] | "\(.key)\t\(.value)"' "$CONF")
 while [ $# -gt 0 ]; do

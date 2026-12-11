@@ -71,14 +71,19 @@
       "api.dataforseo.com"
     ],
     "auth": {
-      "tipo": "header",
-      "nombre": "Authorization",
-      "formato": "Basic {token}"
+      "tipo": "basic",
+      "codificado": true,
+      "usuario": "{login}"
     },
     "secreto": {
       "item": "dataforseo",
       "campo": "credential",
       "env": "DATAFORSEO_API_TOKEN"
+    },
+    "vars": {
+      "login": {
+        "env": "DATAFORSEO_LOGIN"
+      }
     },
     "check": "/appendix/user_data"
   },
