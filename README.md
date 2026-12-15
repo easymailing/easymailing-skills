@@ -35,7 +35,8 @@ npx skills install https://github.com/easymailing/easymailing-skills.git -g --fo
 | [`em-social-content`](skills/social-content/) | Genera posts para redes sociales (Twitter, LinkedIn, Facebook) y comunicación interna (Slack) |
 | [`storyblok-content`](skills/storyblok-content/) | Storyblok CMS (web de easymailing.com) — crear y editar páginas, artículos de blog, integraciones, comparativas y landings; vista previa de  |
 | [`em-stripe`](skills/stripe/) | Stripe de Easymailing en solo lectura: cobros (y cobros fallidos), facturas, suscripciones, clientes y disputas |
-| [`em-zendesk-support`](skills/zendesk-support/) | Tickets de soporte de Easymailing en Zendesk (lectura): tickets abiertos o pendientes, detalle de un ticket con su conversación, búsqueda y  |
+| [`em-soporte`](skills/soporte/) | Tickets del helpdesk propio (soporte.easymailing.com, API de agentes): lista, detalle con conversación, métricas y borradores de respuesta que el equipo revisa y envía. Sustituye a `em-zendesk-support` desde el corte de Zendesk (19-20 dic 2026) |
+| [`em-zendesk-support`](skills/zendesk-support/) | Tickets de soporte de Easymailing en Zendesk (lectura): tickets abiertos o pendientes, detalle de un ticket con su conversación, búsqueda y métricas. Solo hasta el corte de Zendesk (19-20 dic 2026); después, `em-soporte` |
 
 ## Flujos de contenido
 
@@ -102,7 +103,8 @@ git status/diff ──► em-release ──► CHANGELOG.md
 |----------|-------------------|----------|
 | Twitter | em-capture-idea | Leer bookmarks, trending |
 | Storyblok | em-marketing-content | Publicar blog, integraciones |
-| Zendesk | em-zendesk-support | Tickets de soporte (lectura). La ayuda ya no se publica ni se consulta en Zendesk: vive en soporte.easymailing.com |
+| Zendesk | em-zendesk-support | Tickets de soporte (lectura) hasta el corte de Zendesk (19-20 dic 2026). La ayuda ya no se publica ni se consulta en Zendesk: vive en soporte.easymailing.com |
+| Helpdesk de soporte.easymailing.com (`em-api soporte`) | em-soporte | Tickets y métricas (lectura) y borradores de respuesta (nota interna; los envía el equipo). Token Bearer por agente: item `soporte-api-agentes-token` / sentinel `SOPORTE_API_TOKEN` |
 | GitHub | em-release | Crear releases |
 | Chrome | em-kb-article | Navegar app de test |
 

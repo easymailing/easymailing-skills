@@ -207,5 +207,22 @@
       "env": "SENTRY_API_TOKEN"
     },
     "check": "/organizations/easymailing/projects/"
+  },
+  "soporte": {
+    "base_url": "https://soporte.easymailing.com/api/agentes/v1",
+    "hosts": [
+      "soporte.easymailing.com"
+    ],
+    "auth": {
+      "tipo": "header",
+      "nombre": "Authorization",
+      "formato": "Bearer {token}"
+    },
+    "secreto": {
+      "item": "soporte-api-agentes-token",
+      "campo": "credential",
+      "env": "SOPORTE_API_TOKEN"
+    },
+    "check": "/metricas"
   }
 }

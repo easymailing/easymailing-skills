@@ -115,4 +115,9 @@ rm -f "$T/op.lento"
 rm -rf "$T/tmp"/*; rm -f "$T/op.log"; touch "$T/op.lento.una"
 out=$( (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" EM_SECRET_TIMEOUT=1; "$REPO/bin/em-secret" storyblok credential 2>/dev/null) ); rc=$?
 { [ $rc = 0 ] && [ "$out" = "SECRETO-FAKE-123" ]; } && ok "17 reintento tras timeout" || ko "17 reintento tras timeout (rc=$rc)"
+# 18. soporte (API de agentes del portal): Bearer, base fija y solo soporte.easymailing.com
+rm -f "$T/curl.n" "$T/curl.args"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" SOPORTE_API_TOKEN=oc-sent-v2-sp; "$REPO/bin/em-api" soporte check >/dev/null)
+{ grep -qx 'https://soporte.easymailing.com/api/agentes/v1/metricas' "$T/curl.args" && grep -qx 'Authorization: Bearer oc-sent-v2-sp' "$T/curl.args"; } && ok "18a soporte check Bearer" || ko "18a soporte check Bearer"
+rm -f "$T/curl.args"; (export EMT="$T" PATH="$T/bin:$PATH" TMPDIR="$T/tmp" SOPORTE_API_TOKEN=oc-sent-v2-sp; "$REPO/bin/em-api" soporte GET http://127.0.0.1:3110/api/agentes/v1/metricas >/dev/null 2>&1); rc=$?
+{ [ $rc = 2 ] && [ ! -f "$T/curl.args" ]; } && ok "18b soporte no sale de su host" || ko "18b soporte no sale de su host"
 echo "== $pass OK, $fail fallos"; rm -rf "$T"; [ $fail -eq 0 ]
