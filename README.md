@@ -102,7 +102,7 @@ git status/diff ──► em-release ──► CHANGELOG.md
 |----------|-------------------|----------|
 | Twitter | em-capture-idea | Leer bookmarks, trending |
 | Storyblok | em-marketing-content | Publicar blog, integraciones |
-| Zendesk | em-kb-article | Publicar artículos de ayuda |
+| Zendesk | em-zendesk-support | Tickets de soporte (lectura). La ayuda ya no se publica ni se consulta en Zendesk: vive en soporte.easymailing.com |
 | GitHub | em-release | Crear releases |
 | Chrome | em-kb-article | Navegar app de test |
 

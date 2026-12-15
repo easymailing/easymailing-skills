@@ -9,7 +9,7 @@ Crea artículos de base de conocimiento para Easymailing, consultando código, n
 
 ## Dónde se escribe y cómo se publica
 
-- **Help Center nuevo (Customer App):** los artículos se escriben en el repo `help-center` (`producto/help-center/`), siguiendo su `AGENTS.md`, y se sincronizan con la skill `em-help-center` (`hc`). Esta skill aporta el método de investigación, preguntas y redacción.
+- **Help Center nuevo (Customer App):** los artículos se escriben en el repo `help-center` (`producto/help-center/`), siguiendo su `AGENTS.md`, y se validan con la skill `em-help-center` (`hc check`). Esta skill aporta el método de investigación, preguntas y redacción.
 - **Help Center actual:** no se edita desde aquí.
 - **App de test** para explorar pantallas y capturar: `https://acme.easymailing.test` (usuario y contraseña en el item `easymailing-test-app` del vault de agentes; los usa el script de capturas, nunca se escriben en el chat).
 
@@ -53,7 +53,7 @@ Pregunta abierta:
 
 1. **Estructura del Help Center nuevo**: `cat zendesk.json` en el repo `help-center` → propone la sección donde ubicar el artículo.
 2. **Artículos relacionados en el repo**: `grep -ril "{tema}" articulos/es` y `node $HC_SKILL/scripts/hc.mjs afectados <ruta-de-la-pantalla>` → evita duplicados y sugiere enlaces cruzados.
-3. **Help Center actual** (solo lectura, para estilo y contenido previo): `em-api zendesk GET "/help_center/articles/search.json?query={tema}"` y `em-api zendesk GET /help_center/articles/<id>.json`.
+3. **Contenido ya publicado y estilo**: los artículos del propio repo (`articulos/es`) y la skill `easymailing-kb` con `--type customer_app_help`. No se consulta la ayuda antigua de Zendesk (`ayuda.easymailing.com`): está retirada.
 4. Si el artículo ya existe en el repo, **actualízalo** en vez de crear otro (Git guarda el historial).
 
 ## Fase 2: Investigación

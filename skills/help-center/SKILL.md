@@ -15,7 +15,6 @@ $HC traducciones               # EN que faltan o están desfasadas
 $HC hash articulos/es/...md    # valor para traduccion_de al traducir
 ```
 
-- El Help Center nuevo es el portal propio `soporte.easymailing.com` (Fumadocs en el mismo repo), ya en producción. **En Zendesk no se publica nada**: ni en el Help Center antiguo (`ayuda.easymailing.com`, solo para cuentas legacy hasta que se retire) ni en la marca V2. Por eso **no se usan `hc sync` ni `hc estructura`**, que escriben en Zendesk.
+- El Help Center nuevo es el portal propio `soporte.easymailing.com` (Fumadocs en el mismo repo), ya en producción. **En Zendesk no se publica nada**: ni en el Help Center antiguo (`ayuda.easymailing.com`, solo para cuentas legacy hasta que se retire) ni en la marca V2. `hc` ya no tiene comandos que escriban en Zendesk (`sync` y `estructura` se retiraron). Enlaza siempre a `soporte.easymailing.com`, nunca a `ayuda.easymailing.com`. La estructura de categorías y secciones está en `zendesk.json` del repo (el nombre es histórico).
 - **Publicar** = `estado: publicado` en el frontmatter y desplegar el portal. Solo cuando Sergio lo diga.
-- Dependencias: `npm install` en esta carpeta (lo hace `bin/install`).
-- **OpenClaw**: ejecuta `hc` mediante `gateway_exec` (hereda el sentinel de `ZENDESK_API_TOKEN`).
+- **OpenClaw**: ejecuta `hc` mediante `gateway_exec`. No necesita credenciales: solo lee el repo.

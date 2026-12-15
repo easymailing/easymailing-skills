@@ -24,7 +24,7 @@ process.stdout.write(${JSON.stringify(JSON.stringify(respuesta))});`);
   const calls = () => existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
   return { run, calls };
 }
-const RESP = { data: [{ score: 0.8765, attributes: { title: "Automatizaciones", type: "help_center", url: "https://x/y" }, content: [{ text: "a".repeat(400) }] }] };
+const RESP = { data: [{ score: 0.8765, attributes: { title: "Automatizaciones", type: "customer_app_help", url: "https://x/y" }, content: [{ text: "a".repeat(400) }] }] };
 
 test("1 buscar hace POST al vector store con max por defecto 5", () => {
   const e = entorno(RESP);
@@ -32,8 +32,8 @@ test("1 buscar hace POST al vector store con max por defecto 5", () => {
   assert.equal(r.status, 0, r.stderr);
   const c = e.calls()[0];
   assert.deepEqual(c.args.slice(0, 3), ["openai-kb", "POST", "/vector_stores/vs_697921a6ab408191bfb8c96447b733da/search"]);
-  assert.deepEqual(JSON.parse(c.data), { query: "automatizaciones", max_num_results: 5 });
-  assert.match(r.stdout, /Automatizaciones\nType: help_center {2}Score: 0\.87\nURL: https:\/\/x\/y/);
+  assert.deepEqual(JSON.parse(c.data), { query: "automatizaciones", max_num_results: 5, filters: { type: "ne", key: "type", value: "help_center" } });
+  assert.match(r.stdout, /Automatizaciones\nType: customer_app_help {2}Score: 0\.87\nURL: https:\/\/x\/y/);
   // Sin tipo se consultan los dos almacenes: el simulado devuelve un resultado por cada uno.
   assert.match(r.stdout, /--- 2 resultado\(s\) encontrado\(s\) ---/);
   assert.ok(!r.stdout.includes("a".repeat(301)));
@@ -92,4 +92,12 @@ test("un tipo del almacén general no consulta el Help Center nuevo", () => {
   const e = entorno(RESP);
   e.run("buscar", "x", "--type", "blog");
   assert.equal(e.calls().length, 1);
+});
+
+test("la ayuda antigua de Zendesk (--type help_center) se rechaza sin llamar y remite al Help Center nuevo", () => {
+  const e = entorno(RESP);
+  const r = e.run("buscar", "x", "--type", "help_center");
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /Zendesk está retirada.*customer_app_help/);
+  assert.equal(e.calls().length, 0);
 });

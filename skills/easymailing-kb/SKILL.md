@@ -44,8 +44,7 @@ No usar esta skill sola si:
 
 | Tipo | Filtro `--type` | Que contiene |
 |------|-----------------|--------------|
-| Help Center nuevo | `customer_app_help` | Ayuda vigente (soporte.easymailing.com): CRM, Oportunidades, Tareas, Gmail y Calendar, Secuencias, Maia, flujos y el resto de la app nueva |
-| Help Center antiguo | `help_center` | Articulos de ayuda del panel clasico (Zendesk). No describe el CRM ni la app nueva |
+| Help Center | `customer_app_help` | La ayuda de Easymailing (soporte.easymailing.com): campanas, contactos, automatizaciones, entregabilidad, CRM, Oportunidades, Tareas, Gmail y Calendar, Secuencias, Maia |
 | API Docs | `api_docs` | Documentacion de la API publica |
 | Precios | `prices` | Planes y tarifas |
 | Legal | `legal` | Terminos, privacidad, textos legales |
@@ -53,18 +52,19 @@ No usar esta skill sola si:
 | Guias | `guides` | Guias de uso e industrias |
 | Blog | `blog` | Posts del blog |
 
+**Zendesk (`ayuda.easymailing.com`) no se usa.** Sigue publicado solo para cuentas legacy y desaparecera: no se busca, no se cita ni se enlaza. El CLI lo excluye siempre y rechaza `--type help_center`. Para enlazar ayuda, usa siempre una URL de `soporte.easymailing.com`.
+
 ## Regla para afirmar que Easymailing NO tiene algo
 
 Easymailing tiene CRM (Contactos, Empresas, Oportunidades, Tareas, Secuencias, paginas de reserva) desde noviembre de 2026. Antes de escribir que Easymailing «no tiene», «no incluye» o «no es» algo:
 
-1. Busca sin `--type` (consulta los dos almacenes) y tambien con `--type customer_app_help`.
+1. Busca sin `--type` (consulta todo) y tambien con `--type customer_app_help`.
 2. Lee `~/conocimiento/producto/funcionalidades.md`.
 3. Si sigue sin aparecer, escribe «no verificado», nunca «no lo tiene». Los articulos antiguos del blog (comparativas incluidas) NO son prueba: pueden ser anteriores al lanzamiento del CRM.
 
 ## Como priorizar tipos de contenido
 
-- **Help Center nuevo (`customer_app_help`)** → fuente principal para saber que existe hoy en el producto y como se usa
-- **Help Center antiguo (`help_center`)** → solo para el panel clasico; que algo no aparezca ahi no significa que no exista
+- **Help Center (`customer_app_help`)** → fuente principal para saber que existe hoy en el producto y como se usa
 - **API Docs** → fuente principal para preguntas tecnicas de API publica
 - **Prices** → fuente principal para pricing y planes
 - **Legal** → fuente principal para terminos, privacidad y cumplimiento publicado
@@ -88,7 +88,7 @@ $KB buscar "deliverability mejores practicas"
 
 # Filtrar por tipo
 $KB buscar "crear una oportunidad" --type customer_app_help
-$KB buscar "automatizaciones" --type help_center
+$KB buscar "automatizaciones" --type customer_app_help
 $KB buscar "email marketing pymes" --type blog
 $KB buscar "POST contacts" --type api_docs
 
@@ -96,7 +96,7 @@ $KB buscar "POST contacts" --type api_docs
 $KB buscar "precios planes" --type prices --max 3
 
 # Ver contenido completo del mejor resultado
-$KB buscar "automatizaciones" --type help_center --max 1 --full
+$KB buscar "automatizaciones" --type customer_app_help --max 1 --full
 ```
 
 ## Estrategia general de busqueda
@@ -117,7 +117,7 @@ Usar para preguntas tipo:
 - "Que hace esta opcion?"
 
 Buscar primero:
-- `customer_app_help` (app nueva) y `help_center` (panel clasico)
+- `customer_app_help`
 - `guides` si falta contexto o ejemplos
 
 Cubrir si aplica:
@@ -140,7 +140,7 @@ Usar para preguntas tipo:
 
 Buscar primero:
 - `api_docs`
-- `help_center` si hay setup funcional relacionado
+- `customer_app_help` si hay setup funcional relacionado
 - `integrations` si la pregunta mezcla parte tecnica y ecosistema
 
 Cubrir si aplica:
@@ -168,7 +168,7 @@ Buscar primero:
 - `integrations`
 - `api_docs` si hay componente tecnica
 - `legal` si preguntan cumplimiento
-- `help_center` o `guides` para matices operativos
+- `customer_app_help` o `guides` para matices operativos
 
 Cubrir si aplica:
 - modelo de cobro
@@ -191,7 +191,7 @@ Usar para preguntas tipo:
 
 Buscar primero:
 - `legal`
-- `help_center` si hay operativa relacionada
+- `customer_app_help` si hay operativa relacionada
 
 Cubrir si aplica:
 - privacidad
@@ -213,7 +213,7 @@ Usar para preguntas tipo:
 Buscar primero:
 - `integrations`
 - `api_docs` si requiere una via tecnica
-- `help_center` si hay setup operativo
+- `customer_app_help` si hay setup operativo
 
 Cubrir si aplica:
 - integracion nativa
@@ -244,14 +244,14 @@ Fuentes que mas suelen combinarse:
 - `integrations`
 - `api_docs`
 - `legal`
-- `help_center`
+- `customer_app_help`
 - `guides`
 
 ## Recetas por caso de uso
 
 ```bash
 # Como hacer algo en el producto
-$KB buscar "crear campana" --type help_center --max 5
+$KB buscar "crear campana" --type customer_app_help --max 5
 
 # Documentacion tecnica de API
 $KB buscar "contacts endpoint" --type api_docs --max 5
@@ -287,7 +287,7 @@ $KB buscar "guia automatizaciones" --type guides --max 5
 $KB buscar "ecommerce email marketing" --type guides --max 5
 
 # Contenido completo del mejor resultado
-$KB buscar "automatizaciones" --type help_center --max 1 --full
+$KB buscar "automatizaciones" --type customer_app_help --max 1 --full
 ```
 
 ## Resultado
@@ -346,7 +346,7 @@ Si el gap parece real y valioso:
 
 La tarea deberia incluir, como minimo:
 - pregunta original o necesidad detectada
-- que buscaste y en que tipos (`help_center`, `api_docs`, `legal`, etc.)
+- que buscaste y en que tipos (`customer_app_help`, `api_docs`, `legal`, etc.)
 - que faltaba exactamente
 - por que ese hueco importa
 - propuesta breve de siguiente paso (nuevo articulo, ampliar articulo, aclarar pricing, documentar integracion, etc.)
