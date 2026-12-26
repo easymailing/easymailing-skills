@@ -1,13 +1,13 @@
 ---
 name: em-soporte
-description: "Tickets de soporte de Easymailing en el helpdesk propio del portal soporte.easymailing.com (API de agentes): tickets abiertos o esperando al cliente, detalle de un ticket con su conversación, búsqueda, métricas de la cola y borradores de respuesta que el equipo revisa y envía. Usar cuando pregunten «¿qué tickets hay abiertos?», «¿cómo va soporte?», «¿qué dijo el cliente X?», «busca tickets sobre …», o cuando Sergio pida preparar una respuesta. Desde el corte de Zendesk (fin de semana 19-20 dic 2026) es la skill de tickets; antes, los tickets activos siguen en Zendesk (em-zendesk-support)."
+description: "Tickets de soporte de Easymailing en el helpdesk propio del portal soporte.easymailing.com (API de agentes): tickets abiertos o esperando al cliente, detalle de un ticket con su conversación, búsqueda, métricas de la cola y borradores de respuesta que el equipo revisa y envía. Usar cuando pregunten «¿qué tickets hay abiertos?», «¿cómo va soporte?», «¿qué dijo el cliente X?», «busca tickets sobre …», o cuando Sergio pida preparar una respuesta. Desde el corte de Zendesk (27 dic 2026) es la skill de tickets; antes, los tickets activos siguen en Zendesk (em-zendesk-support)."
 ---
 
 # Soporte (helpdesk del portal)
 
 CLI `sp` sobre `em-api soporte` (API de agentes v1 de `soporte.easymailing.com`). En OpenClaw, ejecútalo mediante `gateway_exec`.
 
-**Antes del corte de Zendesk (fin de semana 19-20 dic 2026)** los tickets activos siguen en Zendesk: usa `em-zendesk-support`. Desde el corte, todo está aquí (también los tickets importados de Zendesk, que se buscan por su número: `--buscar 3374`).
+**Antes del corte de Zendesk (27 dic 2026)** los tickets activos siguen en Zendesk: usa `em-zendesk-support`. Desde el corte, todo está aquí (también los tickets importados de Zendesk, que se buscan por su número: `--buscar 3374`).
 
 `sp` **no es un comando instalado**: invócalo siempre con `node` y la ruta del script (`SKILL_DIR` = carpeta de esta skill; en OpenClaw, `~/easymailing-skills/skills/soporte`).
 
