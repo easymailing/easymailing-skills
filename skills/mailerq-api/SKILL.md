@@ -39,6 +39,8 @@ node skills/mailerq-api/scripts/mq.mjs intentos <envelope>   # traza de un mensa
 
 Lo que `mq` no cubra se lee con `em-api mailerq GET "<ruta>"`; las recetas de abajo usan esa forma. Salida JSON: filtra con `jq`.
 
+En `stats`, el filtro `--ip` se admite en `diagnostico`, `ip-dominio` e `ip-dominio-codigo`. La ruta de estadísticas lee `source_ip` aunque el catálogo instalado indique `ip`. En las dos matrices comprueba que las filas pertenecen al servidor solicitado. Sin muestra del proveedor, deja la recuperación sin confirmar.
+
 ### Autodescubrimiento
 
 ```bash
@@ -95,9 +97,9 @@ jq '.tags | fromjson | .[1] | select(endswith(".easymailing.com"))'    # Solo cl
 | `GET /stats/by-domain?hours=24` | Top 50 dominios destino con `lost`. Con `&domain=gmail.com`: solo ese dominio |
 | `GET /stats/by-ip?hours=24` | Top 50 IPs con `lost`, `unique_messages`, `retry_events`, `success_rate` |
 | `GET /stats/by-tag?hours=24` | Sin tag: top 20 clientes con desglose. Con `&tag=cliente.easymailing.com`: stats de ese cliente |
-| `GET /stats/diagnostics?hours=24` | Por dominio: desglose por clase de error (`mailbox_full`, `throttled`, `blocked`, `invalid_recipient`, `policy`, `connect_failures`, `other_errors`) + `first_attempt_errors`, `retry_events`. Filtros: `&tag=`, `&ip=` |
-| `GET /stats/by-ip-domain?hours=24` | Matriz IP × dominio con totales y success_rate. Filtros: `&tag=`, `&ip=`, `&domain=` |
-| `GET /stats/by-ip-domain-code?hours=24` | Drill-down: IP × dominio × codigo SMTP con `error_class`. Filtros: `&ip=`, `&domain=`, `&tag=` |
+| `GET /stats/diagnostics?hours=24` | Por dominio: desglose por clase de error (`mailbox_full`, `throttled`, `blocked`, `invalid_recipient`, `policy`, `connect_failures`, `other_errors`) + `first_attempt_errors`, `retry_events`. Filtros: `&tag=`, `&source_ip=` |
+| `GET /stats/by-ip-domain?hours=24` | Matriz IP × dominio con totales y success_rate. Filtros: `&tag=`, `&source_ip=`, `&domain=` |
+| `GET /stats/by-ip-domain-code?hours=24` | Drill-down: IP × dominio × codigo SMTP con `error_class`. Filtros: `&source_ip=`, `&domain=`, `&tag=` |
 | `GET /stats/by-client-provider?hours=24` | Matriz cliente × proveedor (gmail, microsoft, yahoo, apple, other). Filtros: `&tag=` |
 | `GET /stats/by-campaign?hours=24` | Stats por campana: `unique_messages`, `total_events`, `retry_events`, `delivery_rate`. Filtros: `&app_id=`, `&tag=` |
 
@@ -327,8 +329,8 @@ em-api mailerq GET "/alerts/blocked-ips?hours=24" \
   | jq --arg ip "$IP" '[.[] | select(.source_ip == $ip)]'               # Alerta + affected_clients
 em-api mailerq GET "/stats/by-ip?hours=6" \
   | jq --arg ip "$IP" '[.[] | select(.source_ip == $ip)]'               # Stats (incluye lost, unique_messages)
-em-api mailerq GET "/stats/by-ip-domain?hours=6&ip=$IP" | jq .     # Desglose por dominio
-em-api mailerq GET "/stats/by-ip-domain-code?hours=6&ip=$IP" | jq .  # Codigos exactos por dominio
+em-api mailerq GET "/stats/by-ip-domain?hours=6&source_ip=$IP" | jq .     # Desglose por dominio
+em-api mailerq GET "/stats/by-ip-domain-code?hours=6&source_ip=$IP" | jq .  # Codigos exactos por dominio
 ```
 
 ### Dominios problematicos
@@ -341,7 +343,7 @@ em-api mailerq GET "/stats/diagnostics?hours=12" \
 ### Correlacion IP ↔ cliente
 
 ```bash
-em-api mailerq GET "/stats/by-ip-domain?hours=24&ip=193.3.232.41" | jq .       # Dominios de una IP (agregado)
+em-api mailerq GET "/stats/by-ip-domain?hours=24&source_ip=193.3.232.41" | jq .       # Dominios de una IP (agregado)
 em-api mailerq GET "/logs?source_ip=193.3.232.41&limit=200" \
   | jq '[.[] | .tags | fromjson | .[1] | select(endswith(".easymailing.com"))] | unique'    # Clientes de una IP
 em-api mailerq GET "/logs?tag=motorsan.easymailing.com&limit=200" \
