@@ -78,6 +78,8 @@ export interface CoverageMetadata {
   engines: string[];
   brands: string[];
   status: CoverageStatus;
+  requested_models: Record<string, string>;
+  observed_models: Record<string, string[]>;
   requested_prompt_counts: Record<string, number>;
   observed_prompt_counts: Record<string, number>;
   failure_count: number;
@@ -115,8 +117,8 @@ export interface LlmCoverageReport {
 
 export const ENGINE_DEFAULT_MODELS: Record<string, string> = {
   chatgpt: "gpt-4o-mini",
-  claude: "claude-sonnet-4-0",
-  gemini: "gemini-2.5-flash",
+  claude: "claude-sonnet-4-6",
+  gemini: "gemini-3.8-flash",
   perplexity: "sonar",
 };
 
@@ -417,6 +419,11 @@ export async function runLlmCoverage(
     engines: engines.slice(),
     brands: brands.slice(),
     status,
+    requested_models: Object.fromEntries(engines.map((engine) => [engine, ENGINE_DEFAULT_MODELS[engine]])),
+    observed_models: Object.fromEntries(engines.map((engine) => [
+      engine,
+      [...new Set(results.flatMap((row) => row[engine]?.model ? [row[engine]!.model] : []))].sort(),
+    ])),
     requested_prompt_counts: requestedPromptCounts,
     observed_prompt_counts: observedPromptCounts,
     failure_count: failures.length,
@@ -575,6 +582,8 @@ export function renderCoverageMarkdown(report: LlmCoverageReport): string {
     `engines: ${JSON.stringify(report.metadata.engines)}`,
     `brands: ${JSON.stringify(report.metadata.brands)}`,
     `status: ${report.status}`,
+    `requested_models: ${JSON.stringify(report.metadata.requested_models)}`,
+    `observed_models: ${JSON.stringify(report.metadata.observed_models)}`,
     `requested_prompt_counts: ${JSON.stringify(report.metadata.requested_prompt_counts)}`,
     `observed_prompt_counts: ${JSON.stringify(report.metadata.observed_prompt_counts)}`,
     `failure_count: ${report.metadata.failure_count}`,
