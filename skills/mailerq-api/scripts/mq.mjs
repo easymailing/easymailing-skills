@@ -15,6 +15,7 @@ const AYUDA = `uso: mq <comando> [opciones]
   check                                   salud del puente y del API (summary 1 h)
   stats [resumen|dominio|ip|tag|diagnostico|ip-dominio|ip-dominio-codigo|cliente-proveedor|campana]
         [--horas N] [--dominio D] [--ip IP] [--tag T] [--app-id ID]
+        --ip se admite en diagnostico, ip-dominio e ip-dominio-codigo
   clientes [--horas N]                    clientes que envían y su tasa de éxito
   etiquetas [--horas N]                   tipo + cliente + campaña
   logs [--destinatario X] [--dominio D] [--ip IP] [--resultado accepted|error|timeout] [--codigo N] [--tag T] [--horas N] [--limite N] [--offset N]
@@ -77,7 +78,11 @@ switch (cmd) {
     const { o, pos } = parseOpts(resto, ["horas", "dominio", "ip", "tag", "app-id"]);
     const sub = pos[0] || "resumen";
     if (!STATS[sub]) uso(`estadística desconocida '${sub}'`);
-    get(`/stats/${STATS[sub]}` + qs([["hours", o.horas || "24"], ["domain", o.dominio], ["ip", o.ip], ["tag", o.tag], ["app_id", o["app-id"]]]));
+    if (o.ip !== undefined && !o.ip.trim()) uso("--ip necesita un valor");
+    if (o.ip && !["diagnostico", "ip-dominio", "ip-dominio-codigo"].includes(sub)) {
+      uso(`stats ${sub} no admite --ip. Usa diagnostico, ip-dominio o ip-dominio-codigo.`);
+    }
+    get(`/stats/${STATS[sub]}` + qs([["hours", o.horas || "24"], ["domain", o.dominio], ["source_ip", o.ip], ["tag", o.tag], ["app_id", o["app-id"]]]));
     break;
   }
   case "clientes": { const { o } = parseOpts(resto, ["horas"]); get(`/tags/clients?hours=${encodeURIComponent(o.horas || "24")}`); break; }

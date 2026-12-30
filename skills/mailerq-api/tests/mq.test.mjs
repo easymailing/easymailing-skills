@@ -29,6 +29,36 @@ process.stdout.write(v===undefined?"{}":JSON.stringify(v)+"\\n");`);
   return { run, calls };
 }
 
+for (const [command, endpoint] of [["diagnostico", "diagnostics"], ["ip-dominio", "by-ip-domain"], ["ip-dominio-codigo", "by-ip-domain-code"]]) {
+  test("stats " + command + " filtra la IP de origen en el parámetro real", () => {
+    const e = entorno();
+    const r = e.run("stats", command, "--ip", "192.0.2.7", "--horas", "6");
+    assert.equal(r.status, 0);
+    assert.deepEqual(e.calls(), [["mailerq", "GET", "/stats/" + endpoint + "?hours=6&source_ip=192.0.2.7"]]);
+  });
+}
+
+test("un comando sin filtro de IP no puede devolver el agregado de todas cuando se pide una", () => {
+  const e = entorno();
+  const r = e.run("stats", "resumen", "--ip", "192.0.2.7");
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr.toString(), /--ip/);
+  assert.deepEqual(e.calls(), []);
+});
+
+test("un filtro vacío no puede convertirse en una consulta global", () => {
+  const e = entorno();
+  const r = e.run("stats", "diagnostico", "--ip", "");
+  assert.notEqual(r.status, 0);
+  assert.deepEqual(e.calls(), []);
+});
+
+test("sin --ip conserva la consulta global", () => {
+  const e = entorno();
+  assert.equal(e.run("stats", "ip-dominio-codigo", "--dominio", "example.com").status, 0);
+  assert.deepEqual(e.calls(), [["mailerq", "GET", "/stats/by-ip-domain-code?hours=24&domain=example.com"]]);
+});
+
 test("1 stats resumen usa 24 h por defecto", () => {
   const e = entorno({ "/stats/summary": { total: 10, success_rate: 99 } });
   const r = e.run("stats");
