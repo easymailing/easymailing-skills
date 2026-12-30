@@ -96,6 +96,8 @@ Todos los formatos (TSV, JSON, table y Markdown con `--out`) incluyen el mismo m
 
 Cada engine se prueba una vez con el primer prompt y cache desactivada. Solo un error determinista especifico del field y engine abre el circuito de ese engine; por ejemplo, el `status_code` observado `40501` para `model_name`. El field documentado no se elimina. Fallos transitorios usan retries acotados; fallos fatales abortan.
 
+Cada informe conserva el modelo solicitado y los observados por motor en `requested_models` y `observed_models`. Si cambia algún modelo, indícalo antes de comparar semanas. Ante un error de `model_name`, contrasta los identificadores con `em-api dataforseo GET /ai_optimization/<proveedor>/llm_responses/models` y comprueba que admitan búsqueda web. El proveedor de ChatGPT en esta ruta es `chat_gpt`. Evita repetir el lote fallido o cambiar de modelo sin documentarlo.
+
 La línea `DATAFORSEO_LLM_COVERAGE_SUMMARY` resume el resultado para automatizaciones (cron de OpenClaw/Mission Control: ver `references/openclaw.md`).
 
 No ejecutar probes de pago para validar cambios de formato o control de flujo; usar los tests con transporte inyectado.

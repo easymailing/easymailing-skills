@@ -204,6 +204,27 @@ test("an exhausted transient probe is N/D but remaining prompts still run", asyn
   assert.equal(report.status, "partial");
 });
 
+test("la sonda y los siguientes prompts usan los modelos con búsqueda comprobados", async () => {
+  const calls: string[] = [];
+  const report = await runLlmCoverage({
+    ...baseOptions, prompts: ["one", "two"], engines: ["claude", "gemini"],
+  }, {
+    ask: async ({ engine, model }) => {
+      calls.push(engine + "/" + model);
+      return { ...answer(engine, "Easymailing"), model };
+    },
+    sleep: async () => {},
+  });
+  assert.equal(report.status, "success");
+  assert.deepEqual(report.metadata.requested_models, { claude: "claude-sonnet-4-6", gemini: "gemini-3.8-flash" });
+  assert.deepEqual(report.metadata.observed_models, { claude: ["claude-sonnet-4-6"], gemini: ["gemini-3.8-flash"] });
+  assert.ok(renderCoverageMarkdown(report).includes("observed_models: "));
+  assert.deepEqual(calls.sort(), [
+    "claude/claude-sonnet-4-6", "claude/claude-sonnet-4-6",
+    "gemini/gemini-3.8-flash", "gemini/gemini-3.8-flash",
+  ]);
+});
+
 test("a field-specific deterministic probe error opens only that engine circuit", async () => {
   const calls: Record<string, number> = { claude: 0, chatgpt: 0 };
   const report = await runLlmCoverage({
@@ -232,6 +253,7 @@ test("a field-specific deterministic probe error opens only that engine circuit"
   assert.equal(report.status, "partial");
   assert.deepEqual(report.metadata.requested_prompt_counts, { claude: 3, chatgpt: 3 });
   assert.deepEqual(report.metadata.observed_prompt_counts, { claude: 0, chatgpt: 3 });
+  assert.deepEqual(report.metadata.observed_models.claude, []);
   assert.equal(report.metadata.failure_count, 1);
   assert.equal(report.metadata.failures[0].category, "deterministic_engine_configuration");
   assert.equal(report.metadata.failures[0].field, "model_name");
