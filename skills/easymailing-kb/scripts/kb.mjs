@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 
 const EM_API = process.env.EM_API_BIN || (() => { const r = join(import.meta.dirname, "..", "..", "..", "bin", "em-api"); return existsSync(r) ? r : "em-api"; })();
 // Dos almacenes: el general (web, blog, API, precios, legal) y el del Help Center nuevo
-// (soporte.easymailing.com), la única ayuda que se usa. El general todavía guarda los artículos de la
+// (ayuda.easymailing.com), la única ayuda que se usa. El general todavía guarda los artículos de la
 // ayuda antigua de Zendesk (type "help_center"): están retirados y se excluyen siempre.
 const VECTOR_STORE_ID = process.env.EASYMAILING_KB_VECTOR_STORE_ID || "vs_697921a6ab408191bfb8c96447b733da";
 const HELP_VECTOR_STORE_ID = process.env.EASYMAILING_KB_HELP_VECTOR_STORE_ID || "vs_6b0024d872648191ba3f877cdab47366";
@@ -36,7 +36,7 @@ for (let i = 0; i < resto.length; i++) {
 }
 if (!consulta) fallo(`consulta requerida.\n${AYUDA}`);
 if (!/^\d+$/.test(String(max)) || Number(max) < 1) fallo("--max debe ser un entero positivo");
-if (tipo === TIPO_ZENDESK) fallo(`la ayuda antigua de Zendesk está retirada: usa --type ${TIPO_AYUDA_NUEVA} (Help Center nuevo, soporte.easymailing.com)`);
+if (tipo === TIPO_ZENDESK) fallo(`la ayuda antigua de Zendesk está retirada. Busca con --type ${TIPO_AYUDA_NUEVA} en ayuda.easymailing.com.`);
 if (tipo && !TIPOS.includes(tipo)) fallo(`tipo '${tipo}' no válido. Tipos: ${TIPOS.join(" ")}`);
 
 const dir = mkdtempSync(join(tmpdir(), "kb-"));
@@ -67,10 +67,19 @@ if (tipo === TIPO_AYUDA_NUEVA) {
   if (a.error) process.stderr.write(`kb: aviso: no se pudo consultar el Help Center nuevo (${a.error})\n`);
   datos = [...g.datos, ...(a.datos || [])].sort((x, y) => (y.score ?? 0) - (x.score ?? 0)).slice(0, Number(max));
 }
+// Algunas referencias indexadas aún usan el alias. Solo cambiamos la cita pública del artículo.
+function urlDeCita({ type, url }) {
+  if (type !== TIPO_AYUDA_NUEVA || typeof url !== "string") return url;
+  return url.replace(
+    /^https:\/\/soporte\.easymailing\.com\/(es|en)\/(?!mis-tickets\b|equipo\b|contacto\b)/,
+    "https://ayuda.easymailing.com/$1/",
+  );
+}
+
 for (const x of datos) {
   const a = x.attributes || {};
   const texto = x.content?.[0]?.text ?? "";
   const score = Math.floor((x.score ?? 0) * 100) / 100;
-  process.stdout.write(`---\n${a.title}\nType: ${a.type}  Score: ${score}\nURL: ${a.url}\n${completo ? texto : [...texto].slice(0, 300).join("") + "..."}\n\n`);
+  process.stdout.write(`---\n${a.title}\nType: ${a.type}  Score: ${score}\nURL: ${urlDeCita(a)}\n${completo ? texto : [...texto].slice(0, 300).join("") + "..."}\n\n`);
 }
 process.stdout.write(`--- ${datos.length} resultado(s) encontrado(s) ---\n`);

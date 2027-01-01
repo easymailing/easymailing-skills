@@ -26,7 +26,7 @@ npx skills install https://github.com/easymailing/easymailing-skills.git -g --fo
 | [`dataforseo`](skills/dataforseo/) | Datos SEO de DataForSEO por línea de comandos — volumen y dificultad de keywords, backlinks, SERP, competidores, tendencias, auditorías técn |
 | [`easymailing-admin-api`](skills/easymailing-admin-api/) | Consulta la Admin API interna de Easymailing: dashboard de plataforma, delivery servers y scores, IP blocks, salud/métricas/issues de una ap |
 | [`easymailing-kb`](skills/easymailing-kb/) | Busca en la documentación pública de Easymailing (help center, blog, API pública, integraciones, precios, legal) y es la fuente de verdad pa |
-| [`em-help-center`](skills/help-center/) | Help Center NUEVO (portal propio soporte.easymailing.com, ya en producción): valida los artículos del repo help-center; en Zendesk no se publica nada |
+| [`em-help-center`](skills/help-center/) | Valida los artículos de ayuda.easymailing.com en el repo help-center |
 | [`em-kb-article`](skills/kb-article/) | Use when creating knowledge base articles for Easymailing |
 | [`mailerq-api`](skills/mailerq-api/) | Diagnostica la infraestructura de envío de Easymailing con la API de MailerQ: tasas de entrega, bounces, bloqueos de IP, throttling, logs de |
 | [`em-marketing-content`](skills/marketing-content/) | Use when creating marketing content for Easymailing - blog articles, integration pages, or product pages |
@@ -35,7 +35,7 @@ npx skills install https://github.com/easymailing/easymailing-skills.git -g --fo
 | [`em-social-content`](skills/social-content/) | Genera posts para redes sociales (Twitter, LinkedIn, Facebook) y comunicación interna (Slack) |
 | [`storyblok-content`](skills/storyblok-content/) | Storyblok CMS (web de easymailing.com) — crear y editar páginas, artículos de blog, integraciones, comparativas y landings; vista previa de  |
 | [`em-stripe`](skills/stripe/) | Stripe de Easymailing en solo lectura: cobros (y cobros fallidos), facturas, suscripciones, clientes y disputas |
-| [`em-soporte`](skills/soporte/) | Tickets del helpdesk propio (soporte.easymailing.com, API de agentes): lista, detalle con conversación, métricas y borradores de respuesta que el equipo revisa y envía. Sustituye a `em-zendesk-support` desde el corte de Zendesk (27 dic 2026) |
+| [`em-soporte`](skills/soporte/) | Tickets del portal de Ayuda (API de agentes en soporte.easymailing.com). Incluye lista, detalle con conversación, métricas y borradores de respuesta que el equipo revisa y envía. Sustituye a `em-zendesk-support` desde el corte de Zendesk (27 dic 2026) |
 | [`em-zendesk-support`](skills/zendesk-support/) | Tickets de soporte de Easymailing en Zendesk (lectura): tickets abiertos o pendientes, detalle de un ticket con su conversación, búsqueda y métricas. Solo hasta el corte de Zendesk (27 dic 2026); después, `em-soporte` |
 
 ## Flujos de contenido
@@ -86,7 +86,7 @@ Código/Obsidian ──► em-newsletter ──► Por audiencia o único
 ### Artículos de Ayuda
 
 ```
-Código/App de test ──► em-kb-article ──► repo help-center (borrador bilingüe) ──► soporte.easymailing.com
+Código/App de test ──► em-kb-article ──► repo help-center (borrador bilingüe) ──► ayuda.easymailing.com
                                       └── Obsidian/Knowledge-Base/
 ```
 
@@ -103,8 +103,8 @@ git status/diff ──► em-release ──► CHANGELOG.md
 |----------|-------------------|----------|
 | Twitter | em-capture-idea | Leer bookmarks, trending |
 | Storyblok | em-marketing-content | Publicar blog, integraciones |
-| Zendesk | em-zendesk-support | Tickets de soporte (lectura) hasta el corte de Zendesk (27 dic 2026). La ayuda ya no se publica ni se consulta en Zendesk: vive en soporte.easymailing.com |
-| Helpdesk de soporte.easymailing.com (`em-api soporte`) | em-soporte | Tickets y métricas (lectura) y borradores de respuesta (nota interna; los envía el equipo). Token Bearer por agente: item `soporte-api-agentes-token` / sentinel `SOPORTE_API_TOKEN` |
+| Zendesk | em-zendesk-support | Tickets de soporte (lectura) hasta el corte de Zendesk (27 dic 2026). El portal de ayuda está en ayuda.easymailing.com |
+| API de agentes en soporte.easymailing.com (`em-api soporte`) | em-soporte | Tickets y métricas (lectura) y borradores de respuesta (nota interna; los envía el equipo). Token Bearer por agente: item `soporte-api-agentes-token` / sentinel `SOPORTE_API_TOKEN` |
 | GitHub | em-release | Crear releases |
 | Chrome | em-kb-article | Navegar app de test |
 
@@ -119,7 +119,6 @@ En la primera ejecución, las skills que lo requieran solicitarán las rutas nec
 
 **Variables de entorno requeridas:**
 - `STORYBLOK_TOKEN` - Para em-marketing-content
-- `ZENDESK_API_TOKEN` - Para em-kb-article
 - `EASYMAILING_TEST_PASSWORD` - Para em-kb-article (navegar app de test)
 
 ## Estructura del proyecto

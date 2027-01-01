@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// hc — herramientas locales del repo help-center (Help Center nuevo, soporte.easymailing.com):
+// hc — herramientas locales del repo help-center (ayuda.easymailing.com)
 // validar artículos, ver qué artículos cubren una pantalla y vigilar traducciones. No llama a ninguna API:
 // el portal se despliega desde el propio repo y en Zendesk no se publica nada.
 // La estructura de categorías y secciones vive en zendesk.json (nombre histórico del fichero).

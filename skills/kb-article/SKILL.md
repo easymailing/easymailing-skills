@@ -5,7 +5,7 @@ description: Use when creating knowledge base articles for Easymailing. Also use
 
 # Knowledge Base Article para Easymailing
 
-Crea artículos de base de conocimiento para Easymailing, consultando código, navegando la app cuando sea necesario, y dejándolos en borrador en el repo `help-center` (portal `soporte.easymailing.com`). **En Zendesk no se publica nada.**
+Crea artículos para `ayuda.easymailing.com`, consulta el código, recorre la aplicación cuando sea necesario y deja los borradores en el repo `help-center`.
 
 ## Dónde se escribe y cómo se publica
 
@@ -53,7 +53,7 @@ Pregunta abierta:
 
 1. **Estructura del Help Center nuevo**: `cat zendesk.json` en el repo `help-center` → propone la sección donde ubicar el artículo.
 2. **Artículos relacionados en el repo**: `grep -ril "{tema}" articulos/es` y `node $HC_SKILL/scripts/hc.mjs afectados <ruta-de-la-pantalla>` → evita duplicados y sugiere enlaces cruzados.
-3. **Contenido ya publicado y estilo**: los artículos del propio repo (`articulos/es`) y la skill `easymailing-kb` con `--type customer_app_help`. No se consulta la ayuda antigua de Zendesk (`ayuda.easymailing.com`): está retirada.
+3. **Para contrastar el contenido y el estilo**, consulta los artículos del repo (`articulos/es`) y la skill `easymailing-kb` con `--type customer_app_help`. Comprueba los enlaces públicos en `ayuda.easymailing.com` en el idioma del artículo.
 4. Si el artículo ya existe en el repo, **actualízalo** en vez de crear otro (Git guarda el historial).
 
 ## Fase 2: Investigación
@@ -171,6 +171,6 @@ Itera hasta que el usuario apruebe.
 ## Fase 6: Dejarlo listo en el portal
 
 1. `hc check` (corrige lo que señale).
-2. Commit con pathspec en el repo `help-center` (un commit por artículo o tanda) y push de la rama de trabajo (`helpdesk/portal-base`).
+2. Commit con pathspec en el repo `help-center` (un commit por artículo o tanda) y push de la rama de trabajo.
 3. **Publicar** = `estado: publicado` y desplegar el portal, solo cuando Sergio lo diga.
-4. Nunca `hc sync` ni Zendesk: el Help Center antiguo (`ayuda.easymailing.com`) solo se mantiene para las cuentas legacy y no recibe artículos.
+4. Verifica las dos versiones publicadas en `ayuda.easymailing.com`. La sincronización con Zendesk está retirada.

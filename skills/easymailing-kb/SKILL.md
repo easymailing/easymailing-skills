@@ -44,7 +44,7 @@ No usar esta skill sola si:
 
 | Tipo | Filtro `--type` | Que contiene |
 |------|-----------------|--------------|
-| Help Center | `customer_app_help` | La ayuda de Easymailing (soporte.easymailing.com): campanas, contactos, automatizaciones, entregabilidad, CRM, Oportunidades, Tareas, Gmail y Calendar, Secuencias, Maia |
+| Help Center | `customer_app_help` | Guías de ayuda.easymailing.com sobre campañas, contactos, automatizaciones, entregabilidad, CRM, Gmail y Calendar, Secuencias y Maia |
 | API Docs | `api_docs` | Documentacion de la API publica |
 | Precios | `prices` | Planes y tarifas |
 | Legal | `legal` | Terminos, privacidad, textos legales |
@@ -52,7 +52,7 @@ No usar esta skill sola si:
 | Guias | `guides` | Guias de uso e industrias |
 | Blog | `blog` | Posts del blog |
 
-**Zendesk (`ayuda.easymailing.com`) no se usa.** Sigue publicado solo para cuentas legacy y desaparecera: no se busca, no se cita ni se enlaza. El CLI lo excluye siempre y rechaza `--type help_center`. Para enlazar ayuda, usa siempre una URL de `soporte.easymailing.com`.
+**Cita la guía vigente en `ayuda.easymailing.com`.** Comprueba la página de destino y su idioma antes de enlazarla. El CLI excluye la colección antigua de Zendesk y rechaza `--type help_center`. Para consultar la ayuda usa `--type customer_app_help`.
 
 ## Regla para afirmar que Easymailing NO tiene algo
 

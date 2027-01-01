@@ -99,5 +99,28 @@ test("la ayuda antigua de Zendesk (--type help_center) se rechaza sin llamar y r
   const r = e.run("buscar", "x", "--type", "help_center");
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /Zendesk está retirada.*customer_app_help/);
+  assert.match(r.stderr, /ayuda\.easymailing\.com/);
   assert.equal(e.calls().length, 0);
+});
+
+test("cita las guías de Ayuda en su dominio actual y respeta los demás enlaces", () => {
+  const refs = [
+    ["customer_app_help", "https://soporte.easymailing.com/es/crm/calendario/programar-una-reunion#hora"],
+    ["customer_app_help", "https://soporte.easymailing.com/en/crm/calendario/programar-una-reunion"],
+    ["customer_app_help", "https://soporte.easymailing.com/api/agentes/v1"],
+    ["customer_app_help", "https://soporte.easymailing.com/api/helpdesk/descarga/ejemplo"],
+    ["customer_app_help", "https://soporte.easymailing.com/es/mis-tickets/ejemplo"],
+    ["customer_app_help", "https://soporte.easymailing.com/en/equipo/ejemplo"],
+    ["customer_app_help", "https://soporte.easymailing.com.otro.example/es/ejemplo"],
+    ["blog", "https://soporte.easymailing.com/es/otra"],
+  ];
+  const e = entorno({ data: refs.map(([type, url]) => ({ attributes: { type, url } })) });
+  const r = e.run("buscar", "calendario", "--type", "customer_app_help");
+  assert.equal(r.status, 0, r.stderr);
+  const urls = [...r.stdout.matchAll(/^URL: (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(urls, [
+    "https://ayuda.easymailing.com/es/crm/calendario/programar-una-reunion#hora",
+    "https://ayuda.easymailing.com/en/crm/calendario/programar-una-reunion",
+    ...refs.slice(2).map(([, url]) => url),
+  ]);
 });

@@ -1,11 +1,11 @@
 ---
 name: em-zendesk-support
-description: "Tickets de soporte de Easymailing en Zendesk (lectura): tickets abiertos o pendientes, detalle de un ticket con su conversación, búsqueda y métricas de la cola. Usar cuando pregunten «¿qué tickets hay abiertos?», «¿cómo va soporte?», «¿qué dijo el cliente X?», «busca tickets sobre …», o antes de responder sobre incidencias de clientes. Responder tickets solo con el sí explícito de Sergio. A partir del corte de Zendesk (27 dic 2026) los tickets están en el portal soporte.easymailing.com: usa em-soporte."
+description: "Referencia histórica de Zendesk Support, retirado en diciembre de 2026. Para los tickets actuales y los importados de Zendesk usa em-soporte en el portal de ayuda."
 ---
 
 # Zendesk Support (tickets)
 
-**A partir del corte de Zendesk (27 dic 2026) los tickets están en el helpdesk del portal `soporte.easymailing.com`: usa `em-soporte`.** Esta skill solo sirve hasta el corte.
+**Desde el 27 de diciembre de 2026, usa `em-soporte` para los tickets de `ayuda.easymailing.com`.** Esta guía se conserva como referencia histórica. Responder tickets requiere autorización expresa de Sergio.
 
 CLI `zs` sobre `em-api zendesk` (cuenta principal `easymailing`). En OpenClaw, ejecútalo mediante `gateway_exec`.
 
